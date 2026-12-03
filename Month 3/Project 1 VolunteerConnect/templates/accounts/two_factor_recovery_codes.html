@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md" style="max-width: 640px;">
+    <section class="card" data-testid="two-factor-recovery-codes-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Backup Recovery Codes</h2>
+          <p class="card-subtitle">
+            Each code can be used once to sign in if you temporarily lose access to your verified email inbox.
+          </p>
+        </div>
+        <span class="badge badge-published">{{ remaining_recovery_codes }} active</span>
+      </div>
+
+      {% if codes %}
+        <div class="alert alert-warning" role="alert" style="margin-bottom: 1rem;">
+          <span>
+            <strong>Save these codes now in a secure location.</strong>
+            They are displayed only once and cannot be retrieved again after you leave or refresh this page.
+          </span>
+        </div>
+
+        <div
+          class="detail-grid"
+          style="margin-bottom: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));"
+          data-testid="recovery-codes-list"
+        >
+          {% for code in codes %}
+            <div class="detail-item" style="text-align: center;">
+              <code style="font-size: 1rem; font-weight: 700; letter-spacing: 0.06em;">{{ code }}</code>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="alert alert-info" role="status" style="margin-bottom: 1rem;">
+          <span>
+            Recovery codes are shown only once immediately after enabling 2FA or regenerating codes.
+            You currently have <strong>{{ remaining_recovery_codes }}</strong> unused recovery
+            code{{ remaining_recovery_codes|pluralize }} remaining.
+          </span>
+        </div>
+      {% endif %}
+
+      <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+        <a href="{% url 'accounts:profile' %}" class="btn btn-primary">Return to Profile &amp; Security Settings</a>
+      </div>
+    </section>
+  </div>
+{% endblock %}

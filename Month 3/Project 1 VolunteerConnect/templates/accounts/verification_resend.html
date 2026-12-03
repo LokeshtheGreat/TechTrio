@@ -1,0 +1,32 @@
+{% extends 'auth_base.html' %}
+
+{% block title %}Resend Verification Email | VolunteerConnect{% endblock %}
+
+{% block content %}
+  <h1 class="auth-heading">Resend verification email</h1>
+  <p class="auth-lead">
+    Enter the email address associated with your Volunteer account. If an unverified account matches,
+    we will send a fresh single-use verification link.
+  </p>
+
+  <form method="post" class="form-stack" novalidate>
+    {% csrf_token %}
+    <div class="form-group">
+      <label class="form-label" for="{{ form.email.id_for_label }}">Email address</label>
+      {{ form.email }}
+      {% if form.email.errors %}
+        <ul class="form-errors">
+          {% for error in form.email.errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+
+    {% include 'accounts/partials/_turnstile_widget.html' with turnstile_action='resend_verification' %}
+
+    <button type="submit" class="btn btn-primary btn-full">Send Verification Link</button>
+  </form>
+
+  <div class="auth-footer">
+    <a href="{% url 'accounts:login' %}">Back to Sign In</a>
+  </div>
+{% endblock %}

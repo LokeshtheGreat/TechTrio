@@ -1,0 +1,48 @@
+{% if zones %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Zone</th>
+          <th>Event</th>
+          <th>Event Status</th>
+          <th>Event Organizer</th>
+          <th>Assigned Zone Lead</th>
+          <th>Shifts</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for zone in zones %}
+          <tr>
+            <td><a href="{% url 'events:zone_detail' zone.event_id zone.id %}"><strong>{{ zone.name }}</strong></a></td>
+            <td><a href="{% url 'events:event_detail' zone.event_id %}">{{ zone.event.title }}</a></td>
+            <td><span class="badge badge-{{ zone.event.status|lower }}">{{ zone.event.get_status_display }}</span></td>
+            <td>{{ zone.event.organizer.display_username }}</td>
+            <td>
+              {% if zone.zone_lead %}
+                <span class="badge badge-teal">{{ zone.zone_lead.display_username }}</span>
+              {% else %}
+                <span class="badge badge-draft">Unassigned</span>
+              {% endif %}
+            </td>
+            <td>{{ zone.shift_count }}</td>
+            <td class="table-actions">
+              <a href="{% url 'events:zone_detail' zone.event_id zone.id %}" class="btn btn-secondary btn-sm">View</a>
+              {% if user.role == 'ADMIN' or zone.event.organizer_id == user.id %}
+                <a href="{% url 'events:zone_edit' zone.event_id zone.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="{% url 'events:zone_assign_lead' zone.id %}" class="btn btn-secondary btn-sm">Assign Lead</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <p><strong>No zones found.</strong></p>
+    <p class="card-subtitle">Select an event from Events Management to add zones or adjust your filters.</p>
+    <a href="{% url 'events:event_list' %}" class="btn btn-primary btn-sm">Go to Events</a>
+  </div>
+{% endif %}

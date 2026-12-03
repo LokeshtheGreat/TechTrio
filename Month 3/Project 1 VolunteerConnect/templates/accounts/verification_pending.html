@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Email Verification Status</h2>
+          <p class="card-subtitle">Verify your email address to unlock shift applications, schedule changes, and volunteer tasks.</p>
+        </div>
+        {% if user.is_email_verified %}
+          <span class="badge badge-published">Verified</span>
+        {% elif user.is_legacy_email_exempt %}
+          <span class="badge badge-draft">Unverified (Legacy Account)</span>
+        {% else %}
+          <span class="badge badge-pending">Verification Pending</span>
+        {% endif %}
+      </div>
+
+      {% if user.is_email_verified %}
+        <div class="detail-grid" style="margin-bottom: 1rem;">
+          <div class="detail-item">
+            <span class="detail-label">Account Email</span>
+            <span class="detail-value">{{ user.email }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Verified At</span>
+            <span class="detail-value">{{ user.email_verified_at|default:"Completed" }}</span>
+          </div>
+        </div>
+        <p>Your email address is verified and all Volunteer operations are enabled.</p>
+        <div class="table-actions" style="margin-top: 1rem;">
+          <a href="{% url 'core:dashboard' %}" class="btn btn-primary">Go to Dashboard</a>
+          <a href="{% url 'accounts:profile' %}" class="btn btn-secondary">My Profile</a>
+        </div>
+      {% else %}
+        <div class="detail-grid" style="margin-bottom: 1rem;">
+          <div class="detail-item">
+            <span class="detail-label">Registered Email</span>
+            <span class="detail-value">{{ user.email }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Account Access</span>
+            <span class="detail-value">
+              {% if user.is_legacy_email_exempt %}
+                Legacy Exempt (Full Access Active)
+              {% else %}
+                Limited Until Verified
+              {% endif %}
+            </span>
+          </div>
+        </div>
+
+        {% if user.is_legacy_email_exempt %}
+          <p>
+            Your account predates mandatory email verification and retains full access, though
+            <strong>{{ user.email }}</strong> is not marked as verified. You may verify your address
+            using the link option below (changing your email in Profile requires verification).
+          </p>
+        {% else %}
+          <p>
+            We require email verification before you can apply for shifts, withdraw or cancel signups,
+            or participate in volunteer tasks. Please click the single-use verification link sent to
+            <strong>{{ user.email }}</strong>.
+          </p>
+        {% endif %}
+
+        {% if resend_status.hourly_limit_reached %}
+          <p class="card-subtitle" style="margin-top: 0.75rem;">
+            You have reached the hourly limit for verification emails. Please wait before requesting another link.
+          </p>
+        {% elif resend_status.cooldown_remaining_seconds %}
+          <p class="card-subtitle" style="margin-top: 0.75rem;">
+            Resend cooldown active: please wait approximately {{ resend_status.cooldown_remaining_seconds }} second{{ resend_status.cooldown_remaining_seconds|pluralize }} before requesting another email.
+          </p>
+        {% endif %}
+
+        <div class="table-actions" style="margin-top: 1rem;">
+          <form method="post" action="{% url 'accounts:resend_verification' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Resend Verification Email</button>
+          </form>
+          <a href="{% url 'accounts:profile' %}" class="btn btn-secondary">Update Email in Profile</a>
+          <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

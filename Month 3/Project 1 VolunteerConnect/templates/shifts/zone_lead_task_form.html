@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{% if is_edit %}Edit Shift Task{% else %}Create Shift Task{% endif %}</h2>
+          <p class="card-subtitle">
+            Shift: <strong>{{ shift.title }}</strong> &middot;
+            Zone: <strong>{{ shift.zone.name }}</strong> &middot;
+            Event: <strong>{{ shift.event.title }}</strong>
+          </p>
+        </div>
+        <a href="{% if is_edit and task %}{% url 'shifts:zone_lead_task_detail' task.id %}{% else %}{% url 'shifts:zone_lead_shift_detail' shift.id %}{% endif %}" class="btn btn-secondary btn-sm">Cancel</a>
+      </div>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-error" style="margin-bottom: 1rem;">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <form method="post" class="stack-sm">
+        {% csrf_token %}
+        <div>
+          <label for="{{ form.title.id_for_label }}" class="form-label">{{ form.title.label }}</label>
+          {{ form.title }}
+          {% if form.title.errors %}<div class="form-error">{{ form.title.errors }}</div>{% endif %}
+        </div>
+
+        <div>
+          <label for="{{ form.description.id_for_label }}" class="form-label">{{ form.description.label }}</label>
+          {{ form.description }}
+          {% if form.description.errors %}<div class="form-error">{{ form.description.errors }}</div>{% endif %}
+        </div>
+
+        <label class="checkbox-inline">
+          {{ form.is_required }}
+          <span>{{ form.is_required.label }}</span>
+        </label>
+
+        <div class="grid-2">
+          <div>
+            <label for="{{ form.primary_assignee.id_for_label }}" class="form-label">{{ form.primary_assignee.label }}</label>
+            {{ form.primary_assignee }}
+            {% if form.primary_assignee.errors %}<div class="form-error">{{ form.primary_assignee.errors }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.deadline.id_for_label }}" class="form-label">{{ form.deadline.label }}</label>
+            {{ form.deadline }}
+            {% if form.deadline.errors %}<div class="form-error">{{ form.deadline.errors }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div>
+          <label for="{{ form.collaborators.id_for_label }}" class="form-label">{{ form.collaborators.label }}</label>
+          {{ form.collaborators }}
+          <div class="form-help">Hold Ctrl/Cmd to select multiple CONFIRMED collaborators (optional, cannot overlap primary assignee).</div>
+          {% if form.collaborators.errors %}<div class="form-error">{{ form.collaborators.errors }}</div>{% endif %}
+        </div>
+
+        <div class="table-actions" style="margin-top: 0.75rem;">
+          <button type="submit" class="btn btn-primary">{% if is_edit %}Save Task Changes{% else %}Create &amp; Assign Task{% endif %}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+{% endblock %}

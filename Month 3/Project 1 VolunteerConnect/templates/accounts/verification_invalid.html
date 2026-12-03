@@ -1,0 +1,32 @@
+{% extends 'auth_base.html' %}
+
+{% block title %}Verification Link Unavailable | VolunteerConnect{% endblock %}
+
+{% block content %}
+  {% if is_expired %}
+    <h1 class="auth-heading">Verification link expired</h1>
+    <p class="auth-lead">
+      This verification link has expired for your security. Please request a new verification email to activate full Volunteer access.
+    </p>
+  {% elif is_reused %}
+    <h1 class="auth-heading">Verification link already used</h1>
+    <p class="auth-lead">
+      This single-use verification link has already been redeemed and cannot be used again.
+    </p>
+  {% else %}
+    <h1 class="auth-heading">Invalid verification link</h1>
+    <p class="auth-lead">
+      This email verification link is invalid or has been replaced by a newer verification request.
+    </p>
+  {% endif %}
+
+  <div class="form-stack">
+    {% if user.is_authenticated %}
+      <a href="{% url 'accounts:verification_pending' %}" class="btn btn-primary btn-full">Open Verification Status</a>
+      <a href="{% url 'core:dashboard' %}" class="btn btn-secondary btn-full">Return to Dashboard</a>
+    {% else %}
+      <a href="{% url 'accounts:resend_verification' %}" class="btn btn-primary btn-full">Request New Verification Link</a>
+      <a href="{% url 'accounts:login' %}" class="btn btn-secondary btn-full">Go to Sign In</a>
+    {% endif %}
+  </div>
+{% endblock %}

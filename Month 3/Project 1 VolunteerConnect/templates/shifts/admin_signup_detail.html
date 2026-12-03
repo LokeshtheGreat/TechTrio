@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Admin Signup Request &amp; Emergency Override</h2>
+          <p class="card-subtitle">
+            Event: <strong>{{ event.title }}</strong> ({{ event.get_status_display }}) &middot;
+            Zone: <strong>{{ zone.name }}</strong> &middot;
+            Shift: <strong>{{ shift.title }}</strong> ({{ shift.get_status_display }})
+          </p>
+        </div>
+        <div class="table-actions">
+          <span class="badge badge-{{ signup.status|lower }}">{{ signup.get_status_display }}</span>
+          <a href="{% url 'shifts:admin_pending_requests' %}" class="btn btn-secondary btn-sm">Pending Requests</a>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">Volunteer</span>
+          <span class="detail-value">{% if signup.volunteer.is_deleted %}{{ signup.volunteer.display_name }}{% else %}{{ signup.volunteer.get_full_name|default:signup.volunteer.username }} ({{ signup.volunteer.display_handle }}){% endif %}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Email &amp; Phone</span>
+          <span class="detail-value">{% if signup.volunteer.is_deleted %}Redacted{% else %}{{ signup.volunteer.display_email }}{% if signup.volunteer.display_phone %} &middot; {{ signup.volunteer.display_phone }}{% endif %}{% endif %}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Assigned Zone Lead</span>
+          <span class="detail-value">{% if zone.zone_lead %}{{ zone.zone_lead.display_username }}{% else %}Unassigned{% endif %}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Requested At</span>
+          <span class="detail-value">{{ signup.created_at|date:"Y-m-d H:i" }} UTC</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Shift Window</span>
+          <span class="detail-value">{{ shift.start_time|date:"Y-m-d H:i" }} &ndash; {{ shift.end_time|date:"H:i" }} UTC</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Seat Availability</span>
+          <span class="detail-value">{{ remaining_seats }} / {{ shift.capacity }} remaining ({{ confirmed_count }} confirmed)</span>
+        </div>
+      </div>
+
+      {% if signup.notes %}
+        <p style="margin-top: 1rem;"><strong>Volunteer Notes:</strong> {{ signup.notes }}</p>
+      {% endif %}
+      {% if signup.reviewed_by %}
+        <p style="margin-top: 0.5rem;">
+          <strong>Reviewed By:</strong> {{ signup.reviewed_by.display_username }} ({{ signup.reviewed_by.get_role_display }}) at {{ signup.reviewed_at|date:"Y-m-d H:i" }} UTC
+        </p>
+      {% endif %}
+      {% if signup.rejection_reason %}
+        <p style="margin-top: 0.5rem;"><strong>Rejection Reason:</strong> {{ signup.rejection_reason }}</p>
+      {% endif %}
+    </section>
+
+    {% if performance_profile %}
+      {% include 'shifts/partials/_volunteer_performance_card.html' with profile=performance_profile subject_user=signup.volunteer card_title="Applicant Performance Profile (Platform-Wide)" card_testid="admin-signup-performance-card" %}
+    {% endif %}
+
+    {% if signup.status == 'PENDING' %}
+      <div class="alert alert-info">
+        Admin emergency overrides require a mandatory non-empty override reason and never bypass pre-start timing, capacity, overlap, or publication checks.
+      </div>
+      {% if has_started %}
+        <div class="alert alert-warning">This shift has already started. Pending applications can no longer be approved, even via emergency override.</div>
+      {% endif %}
+      {% if overlap_conflict %}
+        <div class="alert alert-warning">Schedule conflict: volunteer already confirmed for "{{ overlap_conflict.shift.title }}".</div>
+      {% endif %}
+      {% if remaining_seats == 0 %}
+        <div class="alert alert-warning">Shift capacity is full ({{ confirmed_count }}/{{ shift.capacity }}).</div>
+      {% endif %}
+
+      <div class="grid-2">
+        <section class="card">
+          <h3 class="card-title">Emergency Approve (Override)</h3>
+          <form method="post" action="{% url 'shifts:admin_signup_approve' signup.id %}" class="stack-sm" style="margin-top: 1rem;">
+            {% csrf_token %}
+            <div>
+              <label for="{{ override_approve_form.override_reason.id_for_label }}" class="form-label">{{ override_approve_form.override_reason.label }}</label>
+              {{ override_approve_form.override_reason }}
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary" {% if not can_approve %}disabled title="Approval blocked (shift started, full capacity, or overlap)"{% endif %}>Emergency Approve</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h3 class="card-title">Emergency Reject (Override)</h3>
+          <form method="post" action="{% url 'shifts:admin_signup_reject' signup.id %}" class="stack-sm" style="margin-top: 1rem;">
+            {% csrf_token %}
+            <div>
+              <label for="{{ override_reject_form.override_reason.id_for_label }}" class="form-label">{{ override_reject_form.override_reason.label }}</label>
+              {{ override_reject_form.override_reason }}
+            </div>
+            <div>
+              <label for="{{ override_reject_form.rejection_reason.id_for_label }}" class="form-label">{{ override_reject_form.rejection_reason.label }}</label>
+              {{ override_reject_form.rejection_reason }}
+            </div>
+            <div>
+              <button type="submit" class="btn btn-danger">Emergency Reject</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    {% elif signup.status == 'CONFIRMED' %}
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Emergency Attendance Recording</h3>
+            <p class="card-subtitle">Record 1:1 attendance with mandatory Admin override reason without modifying Confirmed signup status.</p>
+          </div>
+        </div>
+        {% if attendance %}
+          <p>
+            <span class="badge badge-{{ attendance.status|lower }}">{{ attendance.get_status_display }}</span>
+            Recorded by <strong>{{ attendance.recorded_by.display_username }}</strong> on {{ attendance.recorded_at|date:"Y-m-d H:i" }} UTC
+            {% if attendance.remarks %}&middot; Remarks: {{ attendance.remarks }}{% endif %}
+          </p>
+        {% else %}
+          <form method="post" action="{% url 'shifts:admin_signup_attendance' signup.id %}" class="stack-sm">
+            {% csrf_token %}
+            <div class="grid-3">
+              <div>
+                <label for="{{ override_attendance_form.status.id_for_label }}" class="form-label">{{ override_attendance_form.status.label }}</label>
+                {{ override_attendance_form.status }}
+              </div>
+              <div>
+                <label for="{{ override_attendance_form.check_in_time.id_for_label }}" class="form-label">{{ override_attendance_form.check_in_time.label }}</label>
+                {{ override_attendance_form.check_in_time }}
+              </div>
+              <div>
+                <label for="{{ override_attendance_form.remarks.id_for_label }}" class="form-label">{{ override_attendance_form.remarks.label }}</label>
+                {{ override_attendance_form.remarks }}
+              </div>
+            </div>
+            <div>
+              <label for="{{ override_attendance_form.override_reason.id_for_label }}" class="form-label">{{ override_attendance_form.override_reason.label }}</label>
+              {{ override_attendance_form.override_reason }}
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary">Record Attendance (Override)</button>
+            </div>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <h3 class="card-title">Request Audit History</h3>
+      {% if audit_history %}
+        <div class="table-wrap" style="margin-top: 0.75rem;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Result</th>
+                <th>Reason / Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for entry in audit_history %}
+                <tr>
+                  <td>{{ entry.timestamp|date:"Y-m-d H:i:s" }}</td>
+                  <td>{{ entry.actor_username_snapshot|default:"system" }} ({{ entry.actor_role_snapshot }})</td>
+                  <td>{{ entry.action }}</td>
+                  <td><span class="badge {% if entry.result == 'SUCCESS' %}badge-published{% else %}badge-rejected{% endif %}">{{ entry.result }}</span></td>
+                  <td>{{ entry.reason|default:entry.details|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="card-subtitle">No audit history entries found for this request yet.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

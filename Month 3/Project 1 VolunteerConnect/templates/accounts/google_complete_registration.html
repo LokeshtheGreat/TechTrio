@@ -1,0 +1,43 @@
+{% extends 'auth_base.html' %}
+
+{% block title %}Choose Username | VolunteerConnect{% endblock %}
+
+{% block content %}
+  <h1 class="auth-heading">Choose your VolunteerConnect username</h1>
+  <p class="auth-lead">
+    Your Google email (<strong>{{ google_email }}</strong>) has been verified. Choose a unique
+    username to complete creating your Volunteer account.
+  </p>
+
+  <form method="post" class="form-stack" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <ul class="form-errors">
+        {% for error in form.non_field_errors %}
+          <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% for field in form %}
+      <div class="form-group">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+          <span class="form-help">{{ field.help_text|safe }}</span>
+        {% endif %}
+        {% if field.errors %}
+          <ul class="form-errors">
+            {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <button type="submit" class="btn btn-primary btn-full">Complete Volunteer Registration</button>
+  </form>
+
+  <div class="auth-footer">
+    Want to sign in differently? <a href="{% url 'accounts:login' %}">Return to Sign In</a>
+  </div>
+{% endblock %}

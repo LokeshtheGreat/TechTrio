@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Zones in {{ event.title }}</h2>
+        <p class="card-subtitle">
+          {% if can_manage %}Manage event-scoped operational zones.{% else %}Read-only view of zones in this active event.{% endif %}
+        </p>
+      </div>
+      <div class="table-actions">
+        {% include 'partials/live_status.html' %}
+        <a href="{% url 'events:event_detail' event.id %}" class="btn btn-secondary btn-sm">Back to Event</a>
+        {% if can_manage %}
+          <a href="{% url 'events:zone_create' event.id %}" class="btn btn-primary btn-sm">+ Create Zone</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <form
+      method="get"
+      action="{% url 'events:zone_list' event.id %}"
+      class="filter-bar"
+      data-live-filter-form
+      data-live-endpoint="{% url 'events:live_event_zones' event.id %}"
+      data-results-target="#live-results-container"
+    >
+      <input type="text" name="q" value="{{ search_query }}" class="form-input" placeholder="Search zone name..." aria-label="Search zones in event">
+      <button type="submit" class="btn btn-secondary" data-filter-submit>Filter</button>
+      <a
+        href="{% url 'events:zone_list' event.id %}"
+        class="btn btn-secondary"
+        data-filter-reset
+        {% if not search_query %}style="display:none;"{% endif %}
+      >Reset</a>
+    </form>
+
+    <div
+      id="live-results-container"
+      data-live-poll-url="{% url 'events:live_event_zones' event.id %}"
+      data-poll-interval="5000"
+    >
+      {% include 'events/partials/_zone_list_results.html' %}
+    </div>
+  </section>
+{% endblock %}

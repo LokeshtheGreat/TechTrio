@@ -1,0 +1,1 @@
+VolunteerConnect verification code: {{ otp_code }} ({{ purpose_label }})

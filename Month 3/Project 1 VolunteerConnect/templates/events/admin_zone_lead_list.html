@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Zone Lead Assignment (1:1)</h2>
+          <p class="card-subtitle">Each Zone may have at most one active ZONE_LEAD user, and each Zone Lead may supervise at most one Zone.</p>
+        </div>
+      </div>
+
+      {% if zones %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Zone</th>
+                <th>Assigned Zone Lead</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for zone in zones %}
+                <tr>
+                  <td>{{ zone.event.title }}</td>
+                  <td><a href="{% url 'events:zone_detail' zone.event_id zone.id %}"><strong>{{ zone.name }}</strong></a></td>
+                  <td>
+                    {% if zone.zone_lead %}
+                      <span class="badge badge-teal">{{ zone.zone_lead.display_username }}</span>
+                    {% else %}
+                      <span class="badge badge-draft">Unassigned</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{% url 'events:zone_assign_lead' zone.id %}" class="btn btn-primary btn-sm">
+                      {% if zone.zone_lead %}Change / Remove{% else %}Assign Lead{% endif %}
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p><strong>No zones available yet.</strong></p>
+          <p class="card-subtitle">Create an event and zone first to assign a Zone Lead.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

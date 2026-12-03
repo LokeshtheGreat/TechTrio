@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="card" style="max-width: 720px;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{% if is_edit %}Edit Shift{% else %}Create Shift{% endif %}</h2>
+        <p class="card-subtitle">Event: <strong>{{ event.title }}</strong> (only zones belonging to this event are selectable)</p>
+      </div>
+      <a href="{% if is_edit %}{% url 'shifts:shift_detail' shift.id %}{% else %}{% url 'events:event_detail' event.id %}{% endif %}" class="btn btn-secondary btn-sm">Back</a>
+    </div>
+
+    {% if not form.fields.zone.queryset.exists %}
+      <div class="empty-state">
+        <p><strong>No zones exist in this event yet.</strong></p>
+        <p class="card-subtitle">Create at least one zone inside "{{ event.title }}" before creating a shift.</p>
+        <a href="{% url 'events:zone_create' event.id %}" class="btn btn-primary btn-sm">Create Zone</a>
+      </div>
+    {% else %}
+      <form method="post" class="form-stack" novalidate>
+        {% csrf_token %}
+        {% if is_edit and historical_fields_locked %}
+          <div class="alert alert-info" style="margin-bottom: 1rem;">
+            <span>Zone, start time, and end time cannot be changed {{ historical_lock_reason }}. You can still update the title, description, or capacity.</span>
+          </div>
+        {% endif %}
+        {% if form.non_field_errors %}
+          <ul class="form-errors">
+            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+
+        {% for field in form %}
+          <div class="form-group">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+              <ul class="form-errors">
+                {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        {% endfor %}
+
+        <div class="table-actions">
+          <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Create Shift{% endif %}</button>
+          <a href="{% if is_edit %}{% url 'shifts:shift_detail' shift.id %}{% else %}{% url 'events:event_detail' event.id %}{% endif %}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

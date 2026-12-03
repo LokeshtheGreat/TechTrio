@@ -1,0 +1,30 @@
+# Python / Virtual Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment Variables & Secrets
+.env
+.env.*
+!.env.example
+!.env.qa.example
+
+# Django Static / Media / Local artifacts
+staticfiles/
+media/
+*.log
+db.sqlite3
+
+# IDEs / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Playwright E2E Artifacts
+tests/e2e/reports/
+tests/e2e/screenshots/
+test-results/
+!.env.e2e.example

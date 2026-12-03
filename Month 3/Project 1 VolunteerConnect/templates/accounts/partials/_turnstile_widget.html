@@ -1,0 +1,28 @@
+{% if turnstile_enabled %}
+  <div class="turnstile-wrap" data-turnstile-container>
+    {% if turnstile_site_key %}
+      <div
+        class="cf-turnstile"
+        data-sitekey="{{ turnstile_site_key }}"
+        data-action="{{ turnstile_action|default:'auth' }}"
+        data-theme="light"
+        data-callback="vcTurnstileOnSuccess"
+        data-expired-callback="vcTurnstileOnExpired"
+        data-error-callback="vcTurnstileOnError"
+      ></div>
+      <div class="turnstile-feedback" data-turnstile-feedback hidden>
+        <span class="form-help turnstile-status" data-turnstile-status role="status" aria-live="polite"></span>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm turnstile-retry-btn"
+          data-turnstile-retry
+          hidden
+        >Reload verification challenge</button>
+      </div>
+    {% else %}
+      <div class="alert alert-warning" role="alert">
+        <span>Security verification is temporarily unavailable. Please try again later.</span>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}

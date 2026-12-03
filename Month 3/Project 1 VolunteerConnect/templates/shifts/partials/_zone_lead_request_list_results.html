@@ -1,0 +1,81 @@
+<section class="card">
+  {% if not assigned_zone %}
+    <div class="empty-state">
+      <p><strong>No Zone Assigned</strong></p>
+      <p class="card-subtitle">You will see pending volunteer requests once assigned to an Event Zone.</p>
+    </div>
+  {% elif shift_groups %}
+    <div class="stack-md">
+      {% for group in shift_groups %}
+        <div class="shift-group-card">
+          <div class="shift-group-header">
+            <div>
+              <strong>{{ group.shift.title }}</strong>
+              <span class="card-subtitle" style="margin-left: 0.5rem;">{{ group.shift.start_time|date:"Y-m-d H:i" }} &ndash; {{ group.shift.end_time|date:"H:i" }} UTC</span>
+            </div>
+            <div class="table-actions">
+              <span class="badge badge-confirmed">Confirmed: {{ group.confirmed_count }} / {{ group.shift.capacity }}</span>
+              <span class="badge badge-pending">Pending: {{ group.pending_count }}</span>
+              <span class="badge badge-draft">Vacancies: {{ group.remaining_seats }}</span>
+              <a href="{% url 'shifts:zone_lead_shift_detail' group.shift.id %}" class="btn btn-secondary btn-sm">Shift Details</a>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Volunteer</th>
+                  <th>Requested</th>
+                  <th>Status</th>
+                  <th>Previous Attempts (This Shift)</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for signup in group.signups %}
+                  <tr>
+                    <td>
+                      <strong>{% if signup.volunteer.is_deleted %}{{ signup.volunteer.display_name }}{% else %}{{ signup.volunteer.get_full_name|default:signup.volunteer.username }}{% endif %}</strong>
+                      <div class="card-subtitle" style="margin:0;">{{ signup.volunteer.display_handle }}</div>
+                    </td>
+                    <td>{{ signup.created_at|date:"Y-m-d H:i" }} UTC</td>
+                    <td><span class="badge badge-pending">{{ signup.get_status_display }}</span></td>
+                    <td>
+                      {% if signup.previous_attempts %}
+                        <div class="stack-sm" style="gap: 0.35rem;">
+                          {% for prev in signup.previous_attempts %}
+                            <div style="font-size: 0.82rem;">
+                              <span class="badge badge-{{ prev.status|lower }}">{{ prev.get_status_display }}</span>
+                              <span class="form-help">Applied {{ prev.created_at|date:"Y-m-d H:i" }} UTC</span>
+                              {% if prev.status == 'REJECTED' %}
+                                <div class="form-help">Reason: {{ prev.rejection_reason|default:"—" }}</div>
+                              {% elif prev.status == 'CANCELLED' %}
+                                <div class="form-help">
+                                  {{ prev.cancellation_summary }}{% if prev.cancellation_reason %} &middot; {{ prev.cancellation_reason }}{% endif %}
+                                </div>
+                              {% endif %}
+                            </div>
+                          {% endfor %}
+                        </div>
+                      {% else %}
+                        <span class="form-help">First attempt</span>
+                      {% endif %}
+                    </td>
+                    <td class="table-actions">
+                      <a href="{% url 'shifts:zone_lead_signup_detail' signup.id %}" class="btn btn-primary btn-sm">Review</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p><strong>No pending signup requests.</strong></p>
+      <p class="card-subtitle">All pending requests in {{ assigned_zone.name }} have been processed.</p>
+    </div>
+  {% endif %}
+</section>

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="card" style="max-width: 640px;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{% if zone.zone_lead %}Reassign or Remove Zone Lead{% else %}Assign Zone Lead{% endif %}</h2>
+        <p class="card-subtitle">Zone: <strong>{{ zone.name }}</strong> &middot; Event: {{ zone.event.title }}</p>
+      </div>
+      <a href="{% url 'events:zone_detail' zone.event_id zone.id %}" class="btn btn-secondary btn-sm">Back to Zone</a>
+    </div>
+
+    {% if zone.zone_lead %}
+      <div class="alert alert-warning" style="margin-bottom: 1rem;">
+        <span>
+          Current Zone Lead: <strong>{{ zone.zone_lead.username }}</strong>.
+          Saving another active Zone Lead replaces the current assignment; selecting <em>-- Unassigned --</em> removes it.
+        </span>
+      </div>
+    {% endif %}
+
+    <form
+      method="post"
+      class="form-stack"
+      {% if zone.zone_lead %}data-confirm="Confirm changing or removing the current Zone Lead ({{ zone.zone_lead.username }}) for {{ zone.name }}?"{% endif %}
+      novalidate
+    >
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <ul class="form-errors">
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label" for="{{ form.zone_lead.id_for_label }}">Zone Lead</label>
+        {{ form.zone_lead }}
+        {% if form.zone_lead.help_text %}<span class="form-help">{{ form.zone_lead.help_text }}</span>{% endif %}
+        {% if form.zone_lead.errors %}
+          <ul class="form-errors">
+            {% for error in form.zone_lead.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
+        {{ form.reason }}
+        {% if form.reason.errors %}
+          <ul class="form-errors">
+            {% for error in form.reason.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <div class="table-actions">
+        <button type="submit" class="btn btn-primary">
+          {% if zone.zone_lead %}Confirm Assignment Update{% else %}Assign Zone Lead{% endif %}
+        </button>
+        <a href="{% url 'events:zone_detail' zone.event_id zone.id %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md" style="max-width: 720px;">
+    <section class="card" style="border-left: 4px solid var(--danger);">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Delete Your Account</h2>
+          <p class="card-subtitle">Review what changes permanently when you delete and anonymize your VolunteerConnect account.</p>
+        </div>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-secondary btn-sm">Back to Profile</a>
+      </div>
+
+      <div class="alert alert-error" style="margin-bottom: 1rem;">
+        <span>
+          <strong>Permanent &amp; Immediate Deletion:</strong>
+          There is no cooling-off period or recovery option. As soon as you confirm, you will be signed out immediately and your account cannot be restored.
+        </span>
+      </div>
+
+      <div class="stack-sm">
+        <h3 style="margin: 0; font-size: 1rem;">What Happens When You Delete Your Account</h3>
+        <ul style="margin: 0.35rem 0 0 1.25rem;">
+          <li><strong>Personal Data Removed or Anonymized:</strong> Your username, email address, full name, phone number, bio, and password are permanently scrubbed.</li>
+          <li><strong>Credentials &amp; Access Removed:</strong> Your Google account link, two-factor authentication settings, recovery codes, active sessions, and inbox notifications are deleted immediately.</li>
+          <li><strong>Historical Records Preserved Anonymously:</strong> Past attendance, completed tasks, events, and shift reports remain intact for operational accountability and appear under <strong>Deleted User</strong>.</li>
+          <li><strong>Email Address Released:</strong> After deletion completes, your original email address becomes available for registering a brand-new account with no connection to your previous history.</li>
+        </ul>
+      </div>
+    </section>
+
+    {% if not eligibility.eligible %}
+      <section class="card" data-testid="account-delete-blockers">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Resolve Active Responsibilities Before Deleting</h2>
+            <p class="card-subtitle">Your account cannot be deleted until the items below are completed, transferred, or cancelled.</p>
+          </div>
+          <span class="badge badge-rejected">Ineligible</span>
+        </div>
+
+        <div class="stack-sm">
+          {% for blocker in blocker_summaries %}
+            <div class="alert alert-warning" role="alert" data-blocker-code="{{ blocker.code }}">
+              <div>
+                <strong>{{ blocker.title }}:</strong> {{ blocker.message }}
+                {% if blocker.items %}
+                  <ul style="margin: 0.35rem 0 0 1.25rem;">
+                    {% for item in blocker.items %}
+                      <li>{{ item }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'accounts:profile' %}" class="btn btn-secondary">Return to Account Settings</a>
+        </div>
+      </section>
+    {% else %}
+      <section class="card" data-testid="account-delete-confirmation-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Verify Identity &amp; Confirm Deletion</h2>
+            <p class="card-subtitle">
+              {% if uses_password %}
+                Re-enter your current password and complete final confirmation below.
+              {% else %}
+                Verify your identity with a one-time code sent to your verified email address.
+              {% endif %}
+            </p>
+          </div>
+          <span class="badge badge-published">Eligible</span>
+        </div>
+
+        {% if not uses_password and not has_verified_email %}
+          <div class="alert alert-error" role="alert">
+            <span>
+              Your Google-only account does not currently have a verified email address on file.
+              Please verify your email address or configure a password before deleting your account.
+            </span>
+          </div>
+        {% elif not uses_password and otp_challenge is None %}
+          <p style="margin-top: 0;">
+            Send a 6-digit single-use verification code to <strong>{{ masked_email }}</strong> to authorize permanent account deletion.
+          </p>
+          <form method="post" action="{% url 'accounts:account_delete_otp_start' %}" data-testid="delete-otp-start-form">
+            {% csrf_token %}
+            <button
+              type="submit"
+              class="btn btn-primary"
+              {% if not resend_status.can_resend %}disabled{% endif %}
+            >
+              {% if resend_status.hourly_limit_reached %}
+                Hourly Verification Limit Reached
+              {% elif resend_status.cooldown_remaining_seconds %}
+                Send Verification Code (Wait {{ resend_status.cooldown_remaining_seconds }}s)
+              {% else %}
+                Send Email Verification Code
+              {% endif %}
+            </button>
+          </form>
+        {% else %}
+          {% if not uses_password and otp_challenge %}
+            <div class="alert alert-info" style="margin-bottom: 1rem;">
+              <span>
+                Enter the 6-digit code sent to <strong>{{ masked_email }}</strong>.
+                Attempts remaining: {{ attempts_remaining }}.
+              </span>
+            </div>
+          {% endif %}
+
+          <form method="post" action="{% url 'accounts:account_delete' %}" class="form-stack" novalidate data-testid="account-delete-confirm-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+              <ul class="form-errors">
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+
+            {% if uses_password %}
+              <div class="form-group">
+                <label class="form-label" for="{{ form.current_password.id_for_label }}">{{ form.current_password.label }}</label>
+                {{ form.current_password }}
+                {% if form.current_password.errors %}
+                  <ul class="form-errors">
+                    {% for error in form.current_password.errors %}<li>{{ error }}</li>{% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+            {% else %}
+              <div class="form-group">
+                <label class="form-label" for="{{ form.otp_code.id_for_label }}">{{ form.otp_code.label }}</label>
+                {{ form.otp_code }}
+                {% if form.otp_code.errors %}
+                  <ul class="form-errors">
+                    {% for error in form.otp_code.errors %}<li>{{ error }}</li>{% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            <div class="form-group">
+              <label class="form-label" for="{{ form.confirmation_phrase.id_for_label }}">{{ form.confirmation_phrase.label }}</label>
+              {{ form.confirmation_phrase }}
+              <span class="form-help">Type <code>{{ confirmation_phrase }}</code> exactly.</span>
+              {% if form.confirmation_phrase.errors %}
+                <ul class="form-errors">
+                  {% for error in form.confirmation_phrase.errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+
+            <div class="form-group">
+              <label style="display: flex; align-items: flex-start; gap: 0.5rem; font-weight: 500;">
+                {{ form.confirm_permanent_deletion }}
+                <span>{{ form.confirm_permanent_deletion.label }}</span>
+              </label>
+              {% if form.confirm_permanent_deletion.errors %}
+                <ul class="form-errors">
+                  {% for error in form.confirm_permanent_deletion.errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+
+            <div class="table-actions">
+              <button type="submit" class="btn btn-danger" data-testid="confirm-delete-account-btn">
+                Permanently Delete My Account
+              </button>
+              <a href="{% url 'accounts:profile' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+          </form>
+
+          {% if not uses_password %}
+            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem;">
+              <form method="post" action="{% url 'accounts:account_delete_otp_start' %}">
+                {% csrf_token %}
+                <button
+                  type="submit"
+                  class="btn btn-secondary btn-sm"
+                  {% if not resend_status.can_resend %}disabled{% endif %}
+                >
+                  {% if resend_status.hourly_limit_reached %}
+                    Hourly Resend Limit Reached
+                  {% elif resend_status.cooldown_remaining_seconds %}
+                    Resend Code in {{ resend_status.cooldown_remaining_seconds }}s
+                  {% else %}
+                    Resend Verification Code
+                  {% endif %}
+                </button>
+              </form>
+              <form method="post" action="{% url 'accounts:account_delete_otp_cancel' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">Cancel Verification</button>
+              </form>
+            </div>
+          {% endif %}
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

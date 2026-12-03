@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Zone Management</h2>
+        <p class="card-subtitle">Operational zones organized by Event. You can manage zones in your own events and inspect active events in read-only mode.</p>
+      </div>
+      {% include 'partials/live_status.html' %}
+    </div>
+
+    <form
+      method="get"
+      action="{% url 'events:zone_overview' %}"
+      class="filter-bar"
+      data-live-filter-form
+      data-live-endpoint="{% url 'events:live_zone_overview' %}"
+      data-results-target="#live-results-container"
+    >
+      <input type="text" name="q" value="{{ search_query }}" class="form-input" placeholder="Search zone or event..." aria-label="Search zones">
+      <select name="event" class="form-input" aria-label="Filter by event">
+        <option value="">All Visible Events</option>
+        {% for ev in events %}
+          <option value="{{ ev.id }}" {% if event_filter == ev.id|stringformat:'s' %}selected{% endif %}>{{ ev.title }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="form-input" aria-label="Filter by event status">
+        <option value="">All Statuses</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary" data-filter-submit>Filter</button>
+      <a
+        href="{% url 'events:zone_overview' %}"
+        class="btn btn-secondary"
+        data-filter-reset
+        {% if not search_query and not event_filter and not status_filter %}style="display:none;"{% endif %}
+      >Reset</a>
+    </form>
+
+    <div
+      id="live-results-container"
+      data-live-poll-url="{% url 'events:live_zone_overview' %}"
+      data-poll-interval="5000"
+    >
+      {% include 'events/partials/_zone_overview_results.html' %}
+    </div>
+  </section>
+{% endblock %}

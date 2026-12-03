@@ -1,0 +1,81 @@
+{% extends 'auth_base.html' %}
+
+{% block title %}Two-Factor Verification | VolunteerConnect{% endblock %}
+
+{% block content %}
+  <h1 class="auth-heading">Two-factor verification</h1>
+  <p class="auth-lead">
+    Enter the 6-digit verification code sent to <strong>{{ masked_email }}</strong>
+    to complete your {{ auth_method_label }} sign-in.
+  </p>
+
+  <form method="post" class="form-stack" novalidate data-testid="two-factor-otp-form">
+    {% csrf_token %}
+    <input type="hidden" name="verification_mode" value="otp">
+
+    <div class="form-group">
+      <label class="form-label" for="{{ otp_form.otp_code.id_for_label }}">{{ otp_form.otp_code.label }}</label>
+      {{ otp_form.otp_code }}
+      <span class="form-help">
+        Attempts remaining for this code: {{ attempts_remaining }}
+      </span>
+      {% if otp_form.otp_code.errors %}
+        <ul class="form-errors">
+          {% for error in otp_form.otp_code.errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-full">Verify &amp; Sign In</button>
+  </form>
+
+  <div class="form-stack" style="margin-top: 0.9rem;">
+    <form method="post" action="{% url 'accounts:two_factor_resend' %}">
+      {% csrf_token %}
+      <button
+        type="submit"
+        class="btn btn-secondary btn-full"
+        {% if not resend_status.can_resend %}disabled{% endif %}
+      >
+        {% if resend_status.hourly_limit_reached %}
+          Hourly Resend Limit Reached
+        {% elif resend_status.cooldown_remaining_seconds %}
+          Resend Available in {{ resend_status.cooldown_remaining_seconds }}s
+        {% else %}
+          Resend Verification Code
+        {% endif %}
+      </button>
+    </form>
+  </div>
+
+  <div class="auth-divider"><span>or use a backup code</span></div>
+
+  <form method="post" class="form-stack" novalidate data-testid="two-factor-recovery-form">
+    {% csrf_token %}
+    <input type="hidden" name="verification_mode" value="recovery">
+
+    <div class="form-group">
+      <label class="form-label" for="{{ recovery_form.recovery_code.id_for_label }}">
+        {{ recovery_form.recovery_code.label }}
+      </label>
+      {{ recovery_form.recovery_code }}
+      <span class="form-help">
+        Each backup recovery code can only be used once.
+      </span>
+      {% if recovery_form.recovery_code.errors %}
+        <ul class="form-errors">
+          {% for error in recovery_form.recovery_code.errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-secondary btn-full">Sign In with Recovery Code</button>
+  </form>
+
+  <div class="auth-footer">
+    <form method="post" action="{% url 'accounts:two_factor_cancel' %}" style="margin: 0;">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary btn-sm">Cancel &amp; Return to Sign In</button>
+    </form>
+  </div>
+{% endblock %}

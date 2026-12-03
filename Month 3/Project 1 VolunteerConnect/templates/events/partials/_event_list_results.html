@@ -1,0 +1,167 @@
+{% if is_admin_view %}
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">All Events</h3>
+        <p class="card-subtitle">Administrators can edit, publish, cancel, and reassign ownership of any event.</p>
+      </div>
+      <span class="status-chip status-chip-teal">Admin View</span>
+    </div>
+
+    {% if events %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Summary</th>
+              <th>Dates</th>
+              <th>Status</th>
+              <th>Organizer</th>
+              <th>Zones</th>
+              <th>Shifts</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in events %}
+              <tr>
+                <td><a href="{% url 'events:event_detail' event.id %}"><strong>{{ event.title }}</strong></a></td>
+                <td>{{ event.description|truncatechars:70|default:event.location }}</td>
+                <td>{{ event.start_date }} &ndash; {{ event.end_date }}</td>
+                <td><span class="badge badge-{{ event.status|lower }}">{{ event.get_status_display }}</span></td>
+                <td>{{ event.organizer.display_username }}</td>
+                <td>{{ event.zone_count }}</td>
+                <td>{{ event.shift_count }}</td>
+                <td class="table-actions">
+                  <a href="{% url 'events:event_detail' event.id %}" class="btn btn-secondary btn-sm">View Details</a>
+                  <a href="{% url 'events:event_edit' event.id %}" class="btn btn-secondary btn-sm">Edit Event</a>
+                  <a href="{% url 'events:zone_list' event.id %}" class="btn btn-secondary btn-sm">Manage Zones</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p><strong>No events found.</strong></p>
+        <p class="card-subtitle">Create an event and assign an active Organizer to get started.</p>
+        <a href="{% url 'events:event_create' %}" class="btn btn-primary btn-sm">Create Event</a>
+      </div>
+    {% endif %}
+  </section>
+{% else %}
+  <!-- Section A: My Events -->
+  <section class="card" aria-labelledby="my-events-heading">
+    <div class="card-header">
+      <div>
+        <h3 id="my-events-heading" class="card-title">My Events</h3>
+        <p class="card-subtitle">Events owned by your account. You have full management permissions here.</p>
+      </div>
+      <span class="status-chip status-chip-teal">Owner Access</span>
+    </div>
+
+    {% if my_events %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Summary</th>
+              <th>Dates</th>
+              <th>Status</th>
+              <th>Zones</th>
+              <th>Shifts</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in my_events %}
+              <tr>
+                <td><a href="{% url 'events:event_detail' event.id %}"><strong>{{ event.title }}</strong></a></td>
+                <td>{{ event.description|truncatechars:70|default:event.location }}</td>
+                <td>{{ event.start_date }} &ndash; {{ event.end_date }}</td>
+                <td><span class="badge badge-{{ event.status|lower }}">{{ event.get_status_display }}</span></td>
+                <td>{{ event.zone_count }}</td>
+                <td>{{ event.shift_count }}</td>
+                <td class="table-actions">
+                  <a href="{% url 'events:event_detail' event.id %}" class="btn btn-secondary btn-sm">View Details</a>
+                  <a href="{% url 'events:event_edit' event.id %}" class="btn btn-secondary btn-sm">Edit Event</a>
+                  <a href="{% url 'events:zone_list' event.id %}" class="btn btn-secondary btn-sm">Manage Zones</a>
+                  {% if event.status == 'DRAFT' %}
+                    <form method="post" action="{% url 'events:event_status_update' event.id %}" style="display:inline;">
+                      {% csrf_token %}
+                      <input type="hidden" name="status" value="PUBLISHED">
+                      <button type="submit" class="btn btn-primary btn-sm">Publish</button>
+                    </form>
+                  {% endif %}
+                  {% if event.status == 'DRAFT' or event.status == 'PUBLISHED' %}
+                    <form method="post" action="{% url 'events:event_status_update' event.id %}" data-confirm="Cancel event {{ event.title }}?" style="display:inline;">
+                      {% csrf_token %}
+                      <input type="hidden" name="status" value="CANCELLED">
+                      <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p><strong>No events assigned to you yet. Create an event to get started.</strong></p>
+        <a href="{% url 'events:event_create' %}" class="btn btn-primary btn-sm">Create Event</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Section B: Available Events -->
+  <section class="card" aria-labelledby="available-events-heading" style="border-left: 4px solid var(--primary-blue);">
+    <div class="card-header">
+      <div>
+        <h3 id="available-events-heading" class="card-title">Available Events</h3>
+        <p class="card-subtitle">Active events owned by other Organizers. Available in read-only mode.</p>
+      </div>
+      <span class="status-chip">Read-Only</span>
+    </div>
+
+    {% if available_events %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Summary</th>
+              <th>Dates</th>
+              <th>Status</th>
+              <th>Assigned Organizer</th>
+              <th>Zones</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in available_events %}
+              <tr>
+                <td><a href="{% url 'events:event_detail' event.id %}"><strong>{{ event.title }}</strong></a></td>
+                <td>{{ event.description|truncatechars:70|default:event.location }}</td>
+                <td>{{ event.start_date }} &ndash; {{ event.end_date }}</td>
+                <td><span class="badge badge-{{ event.status|lower }}">{{ event.get_status_display }}</span></td>
+                <td>{{ event.organizer.display_username }}</td>
+                <td>{{ event.zone_count }}</td>
+                <td class="table-actions">
+                  <a href="{% url 'events:event_detail' event.id %}" class="btn btn-secondary btn-sm">View Details</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p><strong>No other active events are currently available.</strong></p>
+      </div>
+    {% endif %}
+  </section>
+{% endif %}

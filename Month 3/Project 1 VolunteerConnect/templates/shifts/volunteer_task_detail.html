@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ task.title }}</h2>
+          <p class="card-subtitle">
+            Shift: <strong>{{ shift.title }}</strong> &middot;
+            Zone: <strong>{{ zone.name }}</strong> &middot;
+            Event: <strong>{{ event.title }}</strong>
+          </p>
+        </div>
+        <div class="table-actions">
+          {% if is_primary %}
+            <span class="badge badge-teal">Primary Assignee</span>
+          {% else %}
+            <span class="badge badge-draft">Collaborator</span>
+          {% endif %}
+          {% if task.is_required %}
+            <span class="badge badge-pending">Required</span>
+          {% else %}
+            <span class="badge badge-draft">Optional</span>
+          {% endif %}
+          <span class="badge badge-{{ task.status|lower }}">{{ task.get_status_display }}</span>
+          <a href="{% url 'shifts:volunteer_task_list' %}" class="btn btn-secondary btn-sm">Back to My Tasks</a>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">Primary Assignee</span>
+          <span class="detail-value">{% if task.primary_assignee %}{{ task.primary_assignee.display_handle }}{% else %}Unassigned{% endif %}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Collaborators</span>
+          <span class="detail-value">
+            {% if collaborators %}
+              {% for c in collaborators %}{{ c.display_handle }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            {% else %}
+              None
+            {% endif %}
+          </span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Deadline</span>
+          <span class="detail-value">{% if task.deadline %}{{ task.deadline|date:"Y-m-d H:i" }} UTC{% else %}No deadline{% endif %}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Shift Status</span>
+          <span class="detail-value">{{ shift.get_status_display }}</span>
+        </div>
+      </div>
+
+      {% if task.description %}
+        <p style="margin-top: 1rem;"><strong>Task Instructions:</strong> {{ task.description }}</p>
+      {% endif %}
+
+      {% if task.status == 'REWORK_REQUIRED' and task.rework_reason %}
+        <div class="alert alert-warning" style="margin-top: 0.75rem;">
+          <span><strong>Rework Requested by Zone Lead:</strong> {{ task.rework_reason }}</span>
+        </div>
+      {% endif %}
+
+      {% if task.status == 'VERIFIED' %}
+        <div class="alert alert-success" style="margin-top: 0.75rem;">
+          <span>
+            <strong>Verified</strong> ({{ task.get_verification_method_display }}) on {{ task.verified_at|date:"Y-m-d H:i" }} UTC.
+            {% if task.verification_remarks %} Remarks: {{ task.verification_remarks }}{% endif %}
+          </span>
+        </div>
+      {% endif %}
+    </section>
+
+    {% if can_start_work or can_submit_completion %}
+      <section class="card">
+        <h3 class="card-title">Task Actions</h3>
+        <div class="stack-md" style="margin-top: 0.75rem;">
+          {% if can_start_work %}
+            <form method="post" action="{% url 'shifts:volunteer_task_start' task.id %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary">Mark In Progress</button>
+            </form>
+          {% endif %}
+
+          {% if can_submit_completion %}
+            <form method="post" action="{% url 'shifts:volunteer_task_submit' task.id %}" class="stack-sm">
+              {% csrf_token %}
+              <div>
+                <label for="{{ submit_form.completion_notes.id_for_label }}" class="form-label">{{ submit_form.completion_notes.label }}</label>
+                {{ submit_form.completion_notes }}
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary">
+                  {% if task.status == 'REWORK_REQUIRED' %}Resubmit for Verification{% else %}Submit Completion for Verification{% endif %}
+                </button>
+              </div>
+            </form>
+          {% elif is_collaborator and not is_primary %}
+            <p class="card-subtitle">Only the primary volunteer ({% if task.primary_assignee %}{{ task.primary_assignee.display_handle }}{% else %}—{% endif %}) can submit final completion for verification.</p>
+          {% endif %}
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <h3 class="card-title">Submission &amp; Verification History</h3>
+      {% if submissions %}
+        <div class="table-wrap" style="margin-top: 0.75rem;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Submitted At</th>
+                <th>Completion Notes</th>
+                <th>Decision</th>
+                <th>Zone Lead Remarks / Rework Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for sub in submissions %}
+                <tr>
+                  <td>#{{ sub.submission_number }}</td>
+                  <td>{{ sub.submitted_at|date:"Y-m-d H:i" }} UTC</td>
+                  <td>{{ sub.completion_notes|default:"—" }}</td>
+                  <td><span class="badge badge-{{ sub.decision|lower }}">{{ sub.get_decision_display }}</span></td>
+                  <td>{{ sub.decision_remarks|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="card-subtitle">No completion submissions yet.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

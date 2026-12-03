@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Global Pending Signup Requests</h2>
+          <p class="card-subtitle">Platform-wide oversight across every Event and Zone, including zones with no assigned Zone Lead.</p>
+        </div>
+        <div class="table-actions">
+          {% include 'partials/live_status.html' %}
+          <a href="{% url 'events:admin_zone_lead_list' %}" class="btn btn-secondary btn-sm">Zone Lead Assignments</a>
+        </div>
+      </div>
+
+      <form
+        method="get"
+        action="{% url 'shifts:admin_pending_requests' %}"
+        class="filter-bar"
+        style="margin-bottom: 0;"
+        data-live-filter-form
+        data-live-endpoint="{% url 'shifts:live_admin_pending_requests' %}"
+        data-results-target="#live-results-container"
+      >
+        <input type="text" name="q" value="{{ search_query }}" class="form-input" placeholder="Search volunteer, shift, event..." aria-label="Search pending requests">
+        <select name="event" class="form-input" aria-label="Filter by event">
+          <option value="">All Events</option>
+          {% for ev in events %}
+            <option value="{{ ev.id }}" {% if event_filter == ev.id|stringformat:'s' %}selected{% endif %}>{{ ev.title }}</option>
+          {% endfor %}
+        </select>
+        <select name="zone" class="form-input" aria-label="Filter by zone">
+          <option value="">All Zones</option>
+          {% for z in zones %}
+            <option value="{{ z.id }}" {% if zone_filter == z.id|stringformat:'s' %}selected{% endif %}>{{ z.name }} ({{ z.event.title }})</option>
+          {% endfor %}
+        </select>
+        <select name="lead_status" class="form-input" aria-label="Filter by zone lead assignment">
+          <option value="">All Zone Lead States</option>
+          <option value="unassigned" {% if lead_status == 'unassigned' %}selected{% endif %}>Unassigned Zone Lead Only</option>
+          <option value="assigned" {% if lead_status == 'assigned' %}selected{% endif %}>Assigned Zone Lead Only</option>
+        </select>
+        <button type="submit" class="btn btn-secondary" data-filter-submit>Filter</button>
+        <a
+          href="{% url 'shifts:admin_pending_requests' %}"
+          class="btn btn-secondary"
+          data-filter-reset
+          {% if not search_query and not event_filter and not zone_filter and not lead_status %}style="display:none;"{% endif %}
+        >Reset</a>
+      </form>
+    </section>
+
+    <div
+      id="live-results-container"
+      data-live-poll-url="{% url 'shifts:live_admin_pending_requests' %}"
+      data-poll-interval="5000"
+    >
+      {% include 'shifts/partials/_admin_pending_request_list_results.html' %}
+    </div>
+  </div>
+{% endblock %}

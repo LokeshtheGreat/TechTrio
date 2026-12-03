@@ -1,0 +1,54 @@
+<section class="card">
+  {% if signups %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Volunteer</th>
+            <th>Event &amp; Zone</th>
+            <th>Zone Lead</th>
+            <th>Shift &amp; Window</th>
+            <th>Remaining Seats</th>
+            <th>Requested</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for signup in signups %}
+            <tr>
+              <td>
+                <strong>{% if signup.volunteer.is_deleted %}{{ signup.volunteer.display_name }}{% else %}{{ signup.volunteer.get_full_name|default:signup.volunteer.username }}{% endif %}</strong>
+                <div class="card-subtitle" style="margin:0;">{{ signup.volunteer.display_handle }}{% if not signup.volunteer.is_deleted and signup.volunteer.display_email %} &middot; {{ signup.volunteer.display_email }}{% endif %}</div>
+              </td>
+              <td>
+                <div><strong>{{ signup.shift.event.title }}</strong></div>
+                <div class="card-subtitle" style="margin:0;">Zone: {{ signup.shift.zone.name }}</div>
+              </td>
+              <td>
+                {% if signup.shift.zone.zone_lead %}
+                  <span class="badge badge-teal">{{ signup.shift.zone.zone_lead.display_username }}</span>
+                {% else %}
+                  <span class="badge badge-warning">Unassigned</span>
+                {% endif %}
+              </td>
+              <td>
+                <div><strong>{{ signup.shift.title }}</strong></div>
+                <div class="card-subtitle" style="margin:0;">{{ signup.shift.start_time|date:"Y-m-d H:i" }} UTC</div>
+              </td>
+              <td>{{ signup.shift_remaining_seats }} / {{ signup.shift.capacity }}</td>
+              <td>{{ signup.created_at|date:"Y-m-d H:i" }} UTC</td>
+              <td class="table-actions">
+                <a href="{% url 'shifts:admin_signup_detail' signup.id %}" class="btn btn-primary btn-sm">Review / Override</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p><strong>No pending signup requests match your filters.</strong></p>
+      <p class="card-subtitle">Global PENDING requests across all events and zones appear here.</p>
+    </div>
+  {% endif %}
+</section>

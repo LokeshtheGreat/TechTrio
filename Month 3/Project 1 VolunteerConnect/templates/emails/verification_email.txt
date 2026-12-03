@@ -1,0 +1,9 @@
+Hello {{ user.first_name|default:user.username }},
+
+Thank you for registering with VolunteerConnect – Live Shift Planner.
+
+Please verify your email address by opening the single-use link below:
+{{ verify_url }}
+
+This verification link expires in {{ ttl_hours }} hour{{ ttl_hours|pluralize }} and can only be used once.
+If you did not create a VolunteerConnect account, you can safely ignore this email.

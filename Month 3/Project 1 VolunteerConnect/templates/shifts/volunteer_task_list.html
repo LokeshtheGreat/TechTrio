@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">My Assigned Shift Tasks</h2>
+          <p class="card-subtitle">Track operational tasks assigned to your confirmed shifts as primary owner or collaborator.</p>
+        </div>
+        <a href="{% url 'shifts:volunteer_schedule' %}" class="btn btn-secondary btn-sm">My Schedule</a>
+      </div>
+
+      {% if tasks %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Shift &amp; Zone</th>
+                <th>My Role</th>
+                <th>Type</th>
+                <th>Deadline</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for task in tasks %}
+                <tr>
+                  <td>
+                    <strong>{{ task.title }}</strong>
+                    {% if task.description %}
+                      <div class="card-subtitle" style="margin:0;">{{ task.description|truncatewords:14 }}</div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div><strong>{{ task.shift.title }}</strong></div>
+                    <div class="card-subtitle" style="margin:0;">{{ task.shift.event.title }} &middot; {{ task.shift.zone.name }}</div>
+                  </td>
+                  <td>
+                    {% if task.is_primary %}
+                      <span class="badge badge-teal">Primary Assignee</span>
+                    {% else %}
+                      <span class="badge badge-draft">Collaborator</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if task.is_required %}
+                      <span class="badge badge-pending">Required</span>
+                    {% else %}
+                      <span class="badge badge-draft">Optional</span>
+                    {% endif %}
+                  </td>
+                  <td>{% if task.deadline %}{{ task.deadline|date:"Y-m-d H:i" }} UTC{% else %}—{% endif %}</td>
+                  <td><span class="badge badge-{{ task.status|lower }}">{{ task.get_status_display }}</span></td>
+                  <td>
+                    <a href="{% url 'shifts:volunteer_task_detail' task.id %}" class="btn btn-primary btn-sm">Open Task</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p><strong>No tasks assigned yet.</strong></p>
+          <p class="card-subtitle">Tasks created by your Zone Lead on confirmed shifts will appear here.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

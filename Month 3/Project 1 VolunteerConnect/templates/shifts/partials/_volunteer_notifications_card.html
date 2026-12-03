@@ -1,0 +1,70 @@
+<section class="card" id="{{ card_id|default:'volunteer-notifications-card' }}">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Schedule-Change Notifications</h3>
+      <p class="card-subtitle">Updates to timing, zone, capacity, or event location for your active signups.</p>
+    </div>
+    <div class="table-actions">
+      <span
+        class="badge {% if unread_notifications_count %}badge-pending{% else %}badge-draft{% endif %}"
+        data-volunteer-unread-badge
+      >Unread: {{ unread_notifications_count }}</span>
+      {% if unread_notifications_count %}
+        <form method="post" action="{% url 'shifts:volunteer_notifications_read_all' %}" style="display:inline;">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ notif_next|default:'schedule' }}">
+          {% if status_filter %}
+            <input type="hidden" name="status" value="{{ status_filter }}">
+          {% endif %}
+          <button type="submit" class="btn btn-secondary btn-sm">Mark All Read</button>
+        </form>
+      {% endif %}
+      {% if show_schedule_link %}
+        <a href="{% url 'shifts:volunteer_schedule' %}" class="btn btn-secondary btn-sm">Open My Schedule</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if volunteer_notifications %}
+    <div class="notif-list">
+      {% for notif in volunteer_notifications %}
+        <article class="notif-item {% if not notif.is_read %}is-unread{% endif %}" data-volunteer-notif-id="{{ notif.id }}">
+          <div class="stack-sm">
+            <div class="table-actions">
+              <strong>{{ notif.title }}</strong>
+              {% if not notif.is_read %}
+                <span class="badge badge-pending">Unread</span>
+              {% else %}
+                <span class="badge badge-draft">Read</span>
+              {% endif %}
+            </div>
+            <p style="margin: 0.25rem 0;">{{ notif.message }}</p>
+            <div class="card-subtitle" style="margin: 0;">
+              Notified: {{ notif.last_notified_at|date:"Y-m-d H:i" }} UTC
+              {% if notif.read_at %}
+                &middot; Read: {{ notif.read_at|date:"Y-m-d H:i" }} UTC
+              {% endif %}
+            </div>
+          </div>
+          <div class="table-actions">
+            {% if not notif.is_read %}
+              <form method="post" action="{% url 'shifts:volunteer_notification_read' notif.id %}" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ notif_next|default:'schedule' }}">
+                {% if status_filter %}
+                  <input type="hidden" name="status" value="{{ status_filter }}">
+                {% endif %}
+                <button type="submit" class="btn btn-secondary btn-sm">Mark Read</button>
+              </form>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p><strong>No schedule-change notifications yet.</strong></p>
+      <p class="card-subtitle">When an Organizer updates a shift timing, zone, capacity, or event location for one of your active signups, it will appear here.</p>
+    </div>
+  {% endif %}
+</section>

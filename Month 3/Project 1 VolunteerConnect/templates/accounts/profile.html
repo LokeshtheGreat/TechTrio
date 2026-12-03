@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Account Profile</h2>
+          <p class="card-subtitle">Update your contact details and volunteer skills. Role assignments are managed by an Administrator.</p>
+        </div>
+        <span class="role-badge">{{ user.get_role_display }}</span>
+      </div>
+
+      <form method="post" class="form-stack" novalidate>
+        {% csrf_token %}
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <input type="text" class="form-input" value="{{ user.username }}" disabled>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Assigned Role</label>
+            <input type="text" class="form-input" value="{{ user.get_role_display }}" disabled>
+          </div>
+        </div>
+
+        {% if user.role == 'VOLUNTEER' %}
+          <div class="detail-grid">
+            <div class="detail-item" data-testid="email-verification-status">
+              <span class="detail-label">Email Verification Status</span>
+              <span class="detail-value">
+                {% if user.is_email_verified %}
+                  <span class="badge badge-published">Verified</span>
+                {% elif user.is_legacy_email_exempt %}
+                  <span class="badge badge-draft">Unverified (Legacy Account)</span>
+                {% else %}
+                  <span class="badge badge-pending">Verification Pending</span>
+                {% endif %}
+              </span>
+              {% if not user.is_email_verified %}
+                <span class="form-help">
+                  {% if user.is_legacy_email_exempt %}
+                    Existing legacy account access is active. <a href="{% url 'accounts:verification_pending' %}">Verify email address (optional)</a>
+                  {% else %}
+                    <a href="{% url 'accounts:verification_pending' %}">Complete or resend verification</a>
+                  {% endif %}
+                </span>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% for field in form %}
+          <div class="form-group">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+              <ul class="form-errors">
+                {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        {% endfor %}
+
+        <div>
+          <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+        </div>
+      </form>
+    </section>
+
+    {% if performance_profile %}
+      {% include 'shifts/partials/_volunteer_performance_card.html' with profile=performance_profile subject_user=user card_title="My Volunteer Performance Profile" card_testid="volunteer-profile-performance-card" %}
+    {% endif %}
+
+    <section class="card" data-testid="google-connection-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Sign-In Methods &amp; Google Connection</h2>
+          <p class="card-subtitle">Manage your password sign-in method and explicit Google account connection.</p>
+        </div>
+        {% if google_social_account %}
+          <span class="badge badge-published" data-testid="google-connection-badge">Google Connected</span>
+        {% else %}
+          <span class="badge badge-draft" data-testid="google-connection-badge">Not Connected</span>
+        {% endif %}
+      </div>
+
+      <div class="detail-grid" style="margin-bottom: 1rem;">
+        <div class="detail-item">
+          <span class="detail-label">Local Password</span>
+          <span class="detail-value">
+            {% if has_usable_password %}
+              Configured
+            {% else %}
+              Not Set (Google-Only Sign-In)
+            {% endif %}
+          </span>
+          {% if not has_usable_password %}
+            <span class="form-help">
+              <a href="{% url 'accounts:set_password' %}">Set a VolunteerConnect password</a>
+            </span>
+          {% endif %}
+        </div>
+
+        <div class="detail-item">
+          <span class="detail-label">Google Connection</span>
+          <span class="detail-value">
+            {% if google_social_account %}
+              Google Connected
+            {% else %}
+              Not Connected
+            {% endif %}
+          </span>
+          {% if google_social_account %}
+            <span class="form-help">Linked Google email: <strong>{{ google_social_account.email }}</strong></span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if google_social_account %}
+        {% if has_usable_password %}
+          <form method="post" action="{% url 'accounts:google_disconnect' %}" class="form-stack" style="max-width: 420px;">
+            {% csrf_token %}
+            <div class="form-group">
+              <label class="form-label" for="{{ google_disconnect_form.current_password.id_for_label }}">
+                {{ google_disconnect_form.current_password.label }}
+              </label>
+              {{ google_disconnect_form.current_password }}
+            </div>
+            <div>
+              <button type="submit" class="btn btn-secondary">Disconnect Google</button>
+            </div>
+          </form>
+        {% else %}
+          <div class="alert alert-warning" style="margin-bottom: 0.75rem;">
+            <span>
+              Set a VolunteerConnect password before disconnecting Google so your account retains a usable sign-in method.
+            </span>
+          </div>
+          <a href="{% url 'accounts:set_password' %}" class="btn btn-primary btn-sm">Set Password First</a>
+        {% endif %}
+      {% else %}
+        {% if google_oauth_enabled %}
+          <a href="{% url 'accounts:google_link_start' %}" class="btn btn-primary btn-sm">Connect Google</a>
+        {% else %}
+          <p class="card-subtitle">Google authentication is currently disabled by environment configuration.</p>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="card" data-testid="two-factor-security-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Two-Factor Authentication (Email OTP)</h2>
+          <p class="card-subtitle">Add a second verification step when signing in with your password or Google account.</p>
+        </div>
+        {% if user.is_two_factor_enabled %}
+          <span class="badge badge-published" data-testid="two-factor-status-badge">Enabled</span>
+        {% else %}
+          <span class="badge badge-draft" data-testid="two-factor-status-badge">Disabled</span>
+        {% endif %}
+      </div>
+
+      <div class="detail-grid" style="margin-bottom: 1rem;">
+        <div class="detail-item">
+          <span class="detail-label">Verification Method</span>
+          <span class="detail-value">Email One-Time Code (OTP)</span>
+          {% if user.is_two_factor_enabled and user.two_factor_enabled_at %}
+            <span class="form-help">Enabled on {{ user.two_factor_enabled_at|date:"M j, Y" }}</span>
+          {% endif %}
+        </div>
+
+        {% if user.is_two_factor_enabled %}
+          <div class="detail-item">
+            <span class="detail-label">Backup Recovery Codes</span>
+            <span class="detail-value" data-testid="remaining-recovery-codes-count">
+              {{ remaining_recovery_codes }} remaining
+            </span>
+            <span class="form-help">Each recovery code works once if you lose temporary email access.</span>
+          </div>
+        {% else %}
+          <div class="detail-item">
+            <span class="detail-label">Email Requirement</span>
+            <span class="detail-value">
+              {% if user.is_email_verified %}
+                Verified &amp; Eligible
+              {% else %}
+                Email Verification Required
+              {% endif %}
+            </span>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if user.is_two_factor_enabled %}
+        <div class="grid-2" style="gap: 1rem;">
+          <form method="post" action="{% url 'accounts:two_factor_recovery_start' %}" class="form-stack" data-testid="two-factor-regenerate-start-form">
+            {% csrf_token %}
+            {% if two_factor_reauth_form.current_password %}
+              <div class="form-group">
+                <label class="form-label" for="id_regen_current_password">
+                  {{ two_factor_reauth_form.current_password.label }}
+                </label>
+                <input
+                  type="password"
+                  name="current_password"
+                  id="id_regen_current_password"
+                  class="form-input"
+                  placeholder="Confirm password to regenerate codes"
+                  autocomplete="current-password"
+                  required
+                >
+              </div>
+            {% endif %}
+            <div>
+              <button type="submit" class="btn btn-secondary">Regenerate Recovery Codes</button>
+            </div>
+          </form>
+
+          <form method="post" action="{% url 'accounts:two_factor_disable_start' %}" class="form-stack" data-testid="two-factor-disable-start-form">
+            {% csrf_token %}
+            {% if two_factor_reauth_form.current_password %}
+              <div class="form-group">
+                <label class="form-label" for="id_disable_current_password">
+                  {{ two_factor_reauth_form.current_password.label }}
+                </label>
+                <input
+                  type="password"
+                  name="current_password"
+                  id="id_disable_current_password"
+                  class="form-input"
+                  placeholder="Confirm password to begin disabling 2FA"
+                  autocomplete="current-password"
+                  required
+                >
+              </div>
+            {% endif %}
+            <div>
+              <button type="submit" class="btn btn-secondary">Disable Two-Factor Authentication</button>
+            </div>
+          </form>
+        </div>
+      {% else %}
+        {% if user.is_email_verified %}
+          <form method="post" action="{% url 'accounts:two_factor_enroll_start' %}" class="form-stack" style="max-width: 420px;" data-testid="two-factor-enroll-start-form">
+            {% csrf_token %}
+            {% if two_factor_reauth_form.current_password %}
+              <div class="form-group">
+                <label class="form-label" for="id_enroll_current_password">
+                  {{ two_factor_reauth_form.current_password.label }}
+                </label>
+                <input
+                  type="password"
+                  name="current_password"
+                  id="id_enroll_current_password"
+                  class="form-input"
+                  placeholder="Confirm password to send enrollment code"
+                  autocomplete="current-password"
+                  required
+                >
+              </div>
+            {% endif %}
+            <div>
+              <button type="submit" class="btn btn-primary">Enable Email OTP 2FA</button>
+            </div>
+          </form>
+        {% else %}
+          <div class="alert alert-warning" role="alert">
+            <span>
+              Verify your email address before enabling two-factor authentication.
+              <a href="{% url 'accounts:verification_pending' %}">Complete email verification</a>
+            </span>
+          </div>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="card" data-testid="active-sessions-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Active Sessions</h2>
+          <p class="card-subtitle">Review browsers and devices currently signed in to your account and sign out unrecognized sessions.</p>
+        </div>
+        {% if active_sessions|length > 1 %}
+          <form method="post" action="{% url 'accounts:sessions_revoke_others' %}" data-testid="revoke-other-sessions-form">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">Sign Out All Other Sessions</button>
+          </form>
+        {% endif %}
+      </div>
+
+      {% if active_sessions %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Browser / Device</th>
+                <th>Operating System</th>
+                <th>Login Method</th>
+                <th>Signed In</th>
+                <th>Last Active</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for sess in active_sessions %}
+                <tr data-testid="session-row" data-session-id="{{ sess.id }}">
+                  <td><strong>{{ sess.browser_label }}</strong></td>
+                  <td>{{ sess.os_label }}</td>
+                  <td>{{ sess.get_login_method_display }}</td>
+                  <td>{{ sess.created_at|date:"M j, Y H:i" }}</td>
+                  <td>{{ sess.last_seen_at|date:"M j, Y H:i" }}</td>
+                  <td>
+                    {% if sess.is_current %}
+                      <span class="badge badge-published" data-testid="current-session-badge">Current Session</span>
+                    {% else %}
+                      <span class="badge badge-draft">Active</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form method="post" action="{% url 'accounts:session_revoke' sess.id %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-secondary btn-sm">
+                        {% if sess.is_current %}Sign Out{% else %}Revoke{% endif %}
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="card-subtitle">No active sessions recorded.</p>
+      {% endif %}
+    </section>
+
+    <section class="card" style="border-left: 4px solid var(--danger);" data-testid="account-deletion-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Delete Account</h2>
+          <p class="card-subtitle">
+            Permanently delete and anonymize your VolunteerConnect account, remove personal information, and release your email address.
+          </p>
+        </div>
+        <a href="{% url 'accounts:account_delete' %}" class="btn btn-danger btn-sm" data-testid="delete-account-link">
+          Delete Account
+        </a>
+      </div>
+      <p class="form-help" style="margin: 0;">
+        Account deletion is immediate and irreversible. Active responsibilities and upcoming shift signups must be resolved before proceeding.
+      </p>
+    </section>
+  </div>
+{% endblock %}

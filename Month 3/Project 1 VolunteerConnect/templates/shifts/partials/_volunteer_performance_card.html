@@ -1,0 +1,91 @@
+<section class="card" data-testid="{{ card_testid|default:'volunteer-performance-card' }}">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">{{ card_title|default:"Volunteer Performance Profile" }}</h3>
+      <p class="card-subtitle">
+        {{ card_subtitle|default:"Automatically computed from verified attendance, task verification, and recorded signup history." }}
+      </p>
+    </div>
+    <div class="table-actions">
+      <span class="badge badge-draft">{{ profile.scope_label }}</span>
+      {% if subject_user %}
+        {% if subject_user.is_email_verified %}
+          <span class="badge badge-published">Email Verified</span>
+        {% elif subject_user.is_legacy_email_exempt %}
+          <span class="badge badge-draft">Legacy Exempt</span>
+        {% else %}
+          <span class="badge badge-pending">Email Unverified</span>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not profile.has_history %}
+    <div class="empty-state" style="padding: 1.25rem;" data-testid="performance-empty-state">
+      <p><strong>No recorded volunteer activity yet{% if profile.is_scoped %} in {{ profile.scope_label }}{% endif %}.</strong></p>
+      <p class="card-subtitle" style="margin: 0.25rem 0 0;">
+        Verified shifts attended, attendance rate, punctuality, scheduled participation hours, and verified tasks appear here once shifts are completed and recorded.
+      </p>
+    </div>
+  {% else %}
+    <div class="detail-grid" data-testid="performance-metrics-grid">
+      <div class="detail-item" data-metric="verified-shifts-attended">
+        <span class="detail-label">Verified Shifts Attended</span>
+        <span class="detail-value">{{ profile.verified_shifts_attended }}</span>
+        <span class="form-help">
+          Present: {{ profile.present_count }} &middot; Late: {{ profile.late_count }}
+          {% if profile.excused_count %} &middot; Excused: {{ profile.excused_count }}{% endif %}
+          {% if profile.unrecorded_confirmed_count %} &middot; Pending record: {{ profile.unrecorded_confirmed_count }}{% endif %}
+        </span>
+      </div>
+
+      <div class="detail-item" data-metric="attendance-rate">
+        <span class="detail-label">Attendance Percentage</span>
+        <span class="detail-value">
+          {% if profile.attendance_rate_eligible %}
+            {{ profile.attendance_rate_display }}
+          {% else %}
+            <span class="badge badge-draft">Insufficient history</span>
+          {% endif %}
+        </span>
+        <span class="form-help">
+          {{ profile.attendance_supporting_text }}
+          {% if profile.absent_count %} &middot; Absent: {{ profile.absent_count }}{% endif %}
+          &middot; Excused excluded
+        </span>
+      </div>
+
+      <div class="detail-item" data-metric="punctuality-rate">
+        <span class="detail-label">Punctuality</span>
+        <span class="detail-value">
+          {% if profile.punctuality_eligible %}
+            {{ profile.punctuality_display }}
+          {% else %}
+            <span class="badge badge-draft">Insufficient history</span>
+          {% endif %}
+        </span>
+        <span class="form-help">{{ profile.punctuality_supporting_text }}</span>
+      </div>
+
+      <div class="detail-item" data-metric="verified-tasks-completed">
+        <span class="detail-label">Verified Tasks Completed</span>
+        <span class="detail-value">{{ profile.verified_tasks_total }}</span>
+        <span class="form-help">
+          Primary: {{ profile.verified_tasks_primary }} &middot; Collaborator: {{ profile.verified_tasks_collaborator }}
+        </span>
+      </div>
+
+      <div class="detail-item" data-metric="scheduled-participation-hours">
+        <span class="detail-label">Scheduled Participation Hours</span>
+        <span class="detail-value">{{ profile.scheduled_participation_hours_display }}</span>
+        <span class="form-help">Scheduled duration of attended (Present/Late) shifts</span>
+      </div>
+
+      <div class="detail-item" data-metric="volunteer-cancellations">
+        <span class="detail-label">Volunteer-Cancelled Confirmed Shifts</span>
+        <span class="detail-value">{{ profile.volunteer_cancelled_count }}</span>
+        <span class="form-help">Confirmed placements cancelled by volunteer before start (neutral record)</span>
+      </div>
+    </div>
+  {% endif %}
+</section>

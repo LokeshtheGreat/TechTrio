@@ -1,0 +1,219 @@
+<aside id="app-sidebar" class="sidebar" aria-label="Primary Navigation">
+  <div class="sidebar-brand">
+    <a href="{% url 'core:dashboard' %}" class="brand-mark">
+      <span class="brand-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+      </span>
+      <span>VolunteerConnect</span>
+    </a>
+    <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="Close navigation">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <nav class="sidebar-nav">
+    {% if user.is_authenticated %}
+      {% if user.role == 'ADMIN' %}
+        <div class="sidebar-section-label">Admin Governance</div>
+        <ul class="nav-list">
+          <li>
+            <a href="{% url 'core:admin_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}is-active{% endif %}">
+              <span class="nav-link-inner">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+                Admin Dashboard
+              </span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'accounts:admin_user_list' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_user_list' or request.resolver_match.url_name == 'admin_user_detail' or request.resolver_match.url_name == 'admin_user_change_role' %}is-active{% endif %}">
+              <span class="nav-link-inner">User &amp; Role Management</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'events:admin_zone_lead_list' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_zone_lead_list' or request.resolver_match.url_name == 'zone_assign_lead' %}is-active{% endif %}">
+              <span class="nav-link-inner">Zone Lead Assignment</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'events:event_list' %}" class="nav-link {% if request.resolver_match.app_name == 'events' and request.resolver_match.url_name != 'admin_zone_lead_list' and request.resolver_match.url_name != 'zone_assign_lead' and 'announcement' not in request.resolver_match.url_name %}is-active{% endif %}">
+              <span class="nav-link-inner">Events &amp; Zones</span>
+              {% if unread_chat_count %}
+                <span class="nav-count-badge" data-chat-unread-badge>{{ unread_chat_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'shifts:shift_list' %}" class="nav-link {% if request.resolver_match.app_name == 'shifts' and request.resolver_match.url_name != 'admin_pending_requests' and request.resolver_match.url_name != 'admin_signup_detail' %}is-active{% endif %}">
+              <span class="nav-link-inner">Shift Management</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'shifts:admin_pending_requests' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_pending_requests' or request.resolver_match.url_name == 'admin_signup_detail' %}is-active{% endif %}">
+              <span class="nav-link-inner">Pending Signup Requests</span>
+              {% if admin_pending_requests_count %}
+                <span class="nav-count-badge">{{ admin_pending_requests_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'events:admin_announcement_list' %}" class="nav-link {% if 'admin_announcement' in request.resolver_match.url_name %}is-active{% endif %}">
+              <span class="nav-link-inner">Announcements</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'audit:admin_audit_log_list' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_audit_log_list' %}is-active{% endif %}">
+              <span class="nav-link-inner">Platform Audit History</span>
+            </a>
+          </li>
+        </ul>
+        <div class="sidebar-section-label">System Management</div>
+        <ul class="nav-list">
+          <li>
+            <a href="{% url 'core:admin_data_reset' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_data_reset' or request.resolver_match.url_name == 'admin_operational_reset' or request.resolver_match.url_name == 'admin_complete_reset' %}is-active{% endif %}">
+              <span class="nav-link-inner">Data Reset</span>
+            </a>
+          </li>
+        </ul>
+      {% elif user.role == 'ORGANIZER' %}
+        <div class="sidebar-section-label">Organizer Console</div>
+        <ul class="nav-list">
+          <li>
+            <a href="{% url 'core:organizer_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'organizer_dashboard' %}is-active{% endif %}">
+              <span class="nav-link-inner">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+                Organizer Dashboard
+              </span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'events:event_list' %}" class="nav-link {% if 'event' in request.resolver_match.url_name %}is-active{% endif %}">
+              <span class="nav-link-inner">Events Management</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'events:zone_overview' %}" class="nav-link {% if 'zone' in request.resolver_match.url_name %}is-active{% endif %}">
+              <span class="nav-link-inner">Zone Management</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'shifts:shift_list' %}" class="nav-link {% if request.resolver_match.app_name == 'shifts' %}is-active{% endif %}">
+              <span class="nav-link-inner">Shift Management</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'events:organizer_announcement_list' %}" class="nav-link {% if 'organizer_announcement' in request.resolver_match.url_name %}is-active{% endif %}">
+              <span class="nav-link-inner">Announcements</span>
+            </a>
+          </li>
+        </ul>
+      {% elif user.role == 'ZONE_LEAD' %}
+        <div class="sidebar-section-label">Zone Lead Operations</div>
+        <ul class="nav-list">
+          <li>
+            <a href="{% url 'core:zone_lead_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'zone_lead_dashboard' or request.resolver_match.url_name == 'zone_lead_shift_detail' %}is-active{% endif %}">
+              <span class="nav-link-inner">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+                Zone Lead Dashboard
+              </span>
+              {% if unread_chat_count %}
+                <span class="nav-count-badge" data-chat-unread-badge>{{ unread_chat_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'shifts:zone_lead_notifications' %}" class="nav-link {% if request.resolver_match.url_name == 'zone_lead_notifications' %}is-active{% endif %}">
+              <span class="nav-link-inner">Notification Inbox</span>
+              <span
+                class="nav-count-badge"
+                data-unread-badge
+                {% if not zone_lead_unread_notifications_count %}hidden style="display: none;"{% endif %}
+              >{{ zone_lead_unread_notifications_count|default:0 }}</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'shifts:zone_lead_request_list' %}" class="nav-link {% if request.resolver_match.url_name == 'zone_lead_request_list' or request.resolver_match.url_name == 'zone_lead_signup_detail' %}is-active{% endif %}">
+              <span class="nav-link-inner">Signup Requests</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'shifts:zone_lead_attendance_list' %}" class="nav-link {% if request.resolver_match.url_name == 'zone_lead_attendance_list' %}is-active{% endif %}">
+              <span class="nav-link-inner">Roster &amp; Attendance</span>
+            </a>
+          </li>
+        </ul>
+      {% elif user.role == 'VOLUNTEER' %}
+        <div class="sidebar-section-label">Volunteer Workspace</div>
+        <ul class="nav-list">
+          <li>
+            <a href="{% url 'core:volunteer_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'volunteer_dashboard' %}is-active{% endif %}">
+              <span class="nav-link-inner">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+                Volunteer Dashboard
+              </span>
+            </a>
+          </li>
+          {% if user.has_volunteer_verification_clearance %}
+            <li>
+              <a href="{% url 'events:volunteer_event_list' %}" class="nav-link {% if request.resolver_match.url_name == 'volunteer_event_list' %}is-active{% endif %}">
+                <span class="nav-link-inner">Events</span>
+                {% if unread_chat_count %}
+                  <span class="nav-count-badge" data-chat-unread-badge>{{ unread_chat_count }}</span>
+                {% endif %}
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'shifts:volunteer_shift_list' %}" class="nav-link {% if request.resolver_match.url_name == 'volunteer_shift_list' or request.resolver_match.url_name == 'volunteer_shift_detail' %}is-active{% endif %}">
+                <span class="nav-link-inner">Find Shifts</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'shifts:volunteer_schedule' %}" class="nav-link {% if request.resolver_match.url_name == 'volunteer_schedule' %}is-active{% endif %}">
+                <span class="nav-link-inner">My Schedule</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'shifts:volunteer_task_list' %}" class="nav-link {% if request.resolver_match.url_name == 'volunteer_task_list' or request.resolver_match.url_name == 'volunteer_task_detail' %}is-active{% endif %}">
+                <span class="nav-link-inner">My Tasks</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'events:volunteer_announcements' %}" class="nav-link {% if request.resolver_match.url_name == 'volunteer_announcements' %}is-active{% endif %}">
+                <span class="nav-link-inner">Announcements</span>
+              </a>
+            </li>
+          {% else %}
+            <li>
+              <a href="{% url 'accounts:verification_pending' %}" class="nav-link {% if request.resolver_match.url_name == 'verification_pending' %}is-active{% endif %}">
+                <span class="nav-link-inner">Email Verification</span>
+              </a>
+            </li>
+          {% endif %}
+        </ul>
+      {% endif %}
+
+      <div class="sidebar-section-label">Account</div>
+      <ul class="nav-list">
+        <li>
+          <a href="{% url 'accounts:profile' %}" class="nav-link {% if request.resolver_match.url_name == 'profile' %}is-active{% endif %}">
+            <span class="nav-link-inner">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              My Profile
+            </span>
+          </a>
+        </li>
+      </ul>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    Live Shift Planner &middot; PRD v1.1.1
+  </div>
+</aside>

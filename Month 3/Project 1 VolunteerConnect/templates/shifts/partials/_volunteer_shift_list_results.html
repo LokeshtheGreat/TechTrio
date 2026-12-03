@@ -1,0 +1,77 @@
+<section class="card">
+  {% if shifts %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Shift</th>
+            <th>Event &amp; Location</th>
+            <th>Zone</th>
+            <th>Schedule (UTC)</th>
+            <th>Seats</th>
+            <th>My Status &amp; Eligibility</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for shift in shifts %}
+            <tr>
+              <td>
+                <a href="{% url 'shifts:volunteer_shift_detail' shift.id %}"><strong>{{ shift.title }}</strong></a>
+              </td>
+              <td>
+                <div><strong>{{ shift.event.title }}</strong></div>
+                <div class="form-help">{{ shift.event.location }}</div>
+              </td>
+              <td>{{ shift.zone.name }}</td>
+              <td>{{ shift.start_time|date:"Y-m-d H:i" }} &ndash; {{ shift.end_time|date:"H:i" }}</td>
+              <td>
+                {% if shift.shift_was_cancelled %}
+                  <span class="badge badge-cancelled">Cancelled</span>
+                {% elif shift.remaining_seats > 0 %}
+                  <span class="badge badge-teal">{{ shift.remaining_seats }} / {{ shift.capacity }} open</span>
+                {% else %}
+                  <span class="badge badge-cancelled">Full ({{ shift.confirmed_count }}/{{ shift.capacity }})</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if shift.user_signup %}
+                  <span class="badge badge-{{ shift.user_signup.status|lower }}">{{ shift.user_signup.get_status_display }}</span>
+                  {% if shift.reapply_notice %}
+                    <div class="form-help" style="margin-top: 0.25rem;">{{ shift.reapply_notice }}</div>
+                  {% endif %}
+                {% elif shift.has_overlap %}
+                  <span class="badge badge-warning">Time Conflict</span>
+                {% elif shift.has_started %}
+                  <span class="badge badge-draft">Started</span>
+                {% else %}
+                  <span class="badge badge-draft">Not Requested</span>
+                {% endif %}
+              </td>
+              <td class="table-actions">
+                {% if shift.can_apply %}
+                  <form method="post" action="{% url 'shifts:volunteer_signup_create' shift.id %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                  </form>
+                {% elif shift.can_reapply %}
+                  <form method="post" action="{% url 'shifts:volunteer_signup_create' shift.id %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-sm">Apply Again</button>
+                  </form>
+                {% endif %}
+                <a href="{% url 'shifts:volunteer_shift_detail' shift.id %}" class="btn btn-secondary btn-sm">View Details</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p><strong>No published shifts match your current criteria.</strong></p>
+      <p class="card-subtitle">Try clearing your search or filters, or check back later as Organizers publish new shifts.</p>
+      <a href="{% url 'shifts:volunteer_shift_list' %}" class="btn btn-primary btn-sm">Show All Open Shifts</a>
+    </div>
+  {% endif %}
+</section>

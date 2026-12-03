@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="card" style="max-width: 680px;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{% if is_edit %}Edit Zone{% else %}Create Zone{% endif %}</h2>
+        <p class="card-subtitle">Event: {{ event.title }}</p>
+      </div>
+      <a href="{% if is_edit %}{% url 'events:zone_detail' event.id zone.id %}{% else %}{% url 'events:zone_list' event.id %}{% endif %}" class="btn btn-secondary btn-sm">Back</a>
+    </div>
+
+    <form method="post" class="form-stack" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <ul class="form-errors">
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+
+      {% for field in form %}
+        <div class="form-group">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            <ul class="form-errors">
+              {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <div class="table-actions">
+        <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Create Zone{% endif %}</button>
+        <a href="{% if is_edit %}{% url 'events:zone_detail' event.id zone.id %}{% else %}{% url 'events:zone_list' event.id %}{% endif %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

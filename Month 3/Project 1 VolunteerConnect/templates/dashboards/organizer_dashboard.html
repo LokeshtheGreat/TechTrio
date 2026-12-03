@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Organizer Event Console</h2>
+          <p class="card-subtitle">Live operational summary scoped to events you own and manage.</p>
+        </div>
+        <span class="status-chip status-chip-teal">Role: Organizer</span>
+      </div>
+      <p>Signed in as <strong>{{ user.username }}</strong>. Track event staffing health and manage your operational modules below.</p>
+
+      <div class="detail-grid" style="margin-top: 1rem;" data-testid="organizer-metrics-grid">
+        <div class="detail-item" data-metric="total-events">
+          <span class="detail-label">Total Events</span>
+          <span class="detail-value">{{ total_events_count }}</span>
+          <span class="form-help">{{ published_events_count }} published</span>
+        </div>
+        <div class="detail-item" data-metric="published-events">
+          <span class="detail-label">Published Events</span>
+          <span class="detail-value">{{ published_events_count }}</span>
+          <span class="form-help">Currently visible for signup</span>
+        </div>
+        <div class="detail-item" data-metric="upcoming-shifts">
+          <span class="detail-label">Upcoming Shifts</span>
+          <span class="detail-value">{{ upcoming_shifts_count }}</span>
+          <span class="form-help">Published shifts not yet started</span>
+        </div>
+        <div class="detail-item" data-metric="active-shifts">
+          <span class="detail-label">Active Shifts</span>
+          <span class="detail-value">{{ active_shifts_count }}</span>
+          <span class="form-help">Published shifts in progress now</span>
+        </div>
+        <div class="detail-item" data-metric="completed-shifts">
+          <span class="detail-label">Completed Shifts</span>
+          <span class="detail-value">{{ completed_shifts_count }}</span>
+          <span class="form-help">Shifts with Completed completion report</span>
+        </div>
+        <div class="detail-item" data-metric="confirmed-signups">
+          <span class="detail-label">Confirmed Registrations</span>
+          <span class="detail-value">{{ confirmed_signups_count }}</span>
+          <span class="form-help">Approved volunteer spots</span>
+        </div>
+        <div class="detail-item" data-metric="pending-signups">
+          <span class="detail-label">Pending Requests</span>
+          <span class="detail-value">{{ pending_signups_count }}</span>
+          <span class="form-help">Awaiting Zone Lead or Admin review</span>
+        </div>
+      </div>
+
+      {% if total_events_count == 0 %}
+        <div class="empty-state" style="margin-top: 1rem;">
+          <p><strong>No owned events yet.</strong></p>
+          <p class="card-subtitle">Create your first event to start scheduling zones, shifts, and volunteer signups.</p>
+          <a href="{% url 'events:event_create' %}" class="btn btn-primary btn-sm">Create Event</a>
+        </div>
+      {% endif %}
+    </section>
+
+    <div class="grid-3">
+      <section class="card">
+        <h3 class="card-title">Events Management</h3>
+        <p class="card-subtitle">Create events, manage schedules, and update event statuses.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'events:event_list' %}" class="btn btn-primary btn-sm">Open Events</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">Zone Management</h3>
+        <p class="card-subtitle">View and organize operational zones scoped to your events.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'events:zone_overview' %}" class="btn btn-primary btn-sm">Open Zones</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">Shift Management</h3>
+        <p class="card-subtitle">Create, edit, publish, and cancel shifts with audit tracking.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'shifts:shift_list' %}" class="btn btn-primary btn-sm">Open Shifts</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">Announcements</h3>
+        <p class="card-subtitle">Publish, edit, or deactivate announcements for your active events.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'events:organizer_announcement_list' %}" class="btn btn-primary btn-sm">Manage Announcements</a>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

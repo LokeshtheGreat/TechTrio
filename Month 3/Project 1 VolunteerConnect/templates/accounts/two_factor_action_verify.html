@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md" style="max-width: 560px;">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ heading }}</h2>
+          <p class="card-subtitle">
+            Enter the 6-digit verification code sent to <strong>{{ masked_email }}</strong> before
+            {{ lead_action }}.
+          </p>
+        </div>
+      </div>
+
+      <form method="post" class="form-stack" novalidate data-testid="two-factor-action-otp-form">
+        {% csrf_token %}
+        <input type="hidden" name="verification_mode" value="otp">
+
+        <div class="form-group">
+          <label class="form-label" for="{{ otp_form.otp_code.id_for_label }}">{{ otp_form.otp_code.label }}</label>
+          {{ otp_form.otp_code }}
+          <span class="form-help">Attempts remaining for this code: {{ attempts_remaining }}</span>
+          {% if otp_form.otp_code.errors %}
+            <ul class="form-errors">
+              {% for error in otp_form.otp_code.errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div>
+          <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+        </div>
+      </form>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem;">
+        <form method="post" action="{% url resend_url_name %}">
+          {% csrf_token %}
+          <button
+            type="submit"
+            class="btn btn-secondary btn-sm"
+            {% if not resend_status.can_resend %}disabled{% endif %}
+          >
+            {% if resend_status.hourly_limit_reached %}
+              Hourly Resend Limit Reached
+            {% elif resend_status.cooldown_remaining_seconds %}
+              Resend Available in {{ resend_status.cooldown_remaining_seconds }}s
+            {% else %}
+              Resend Verification Code
+            {% endif %}
+          </button>
+        </form>
+
+        <form method="post" action="{% url cancel_url_name %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
+        </form>
+      </div>
+
+      {% if allow_recovery %}
+        <div class="auth-divider"><span>or confirm with a backup recovery code</span></div>
+
+        <form method="post" class="form-stack" novalidate data-testid="two-factor-disable-recovery-form">
+          {% csrf_token %}
+          <input type="hidden" name="verification_mode" value="recovery">
+
+          <div class="form-group">
+            <label class="form-label" for="{{ recovery_form.recovery_code.id_for_label }}">
+              {{ recovery_form.recovery_code.label }}
+            </label>
+            {{ recovery_form.recovery_code }}
+            {% if recovery_form.recovery_code.errors %}
+              <ul class="form-errors">
+                {% for error in recovery_form.recovery_code.errors %}<li>{{ error }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+
+          <div>
+            <button type="submit" class="btn btn-secondary">Confirm Disable with Recovery Code</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

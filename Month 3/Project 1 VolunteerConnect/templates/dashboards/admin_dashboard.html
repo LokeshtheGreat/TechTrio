@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Admin Governance Workspace</h2>
+          <p class="card-subtitle">Manage platform events, zones, 1:1 zone lead assignments, shifts, and emergency signup overrides.</p>
+        </div>
+        <span class="status-chip status-chip-teal">Role: Admin</span>
+      </div>
+      <p>
+        Signed in as <strong>{{ user.username }}</strong>.
+        Currently monitoring <strong>{{ pending_requests_count }}</strong> pending signup request(s)
+        {% if unassigned_pending_count %}
+          (<strong>{{ unassigned_pending_count }}</strong> in zones without an assigned Zone Lead).
+        {% else %}
+          across all active events and zones.
+        {% endif %}
+      </p>
+    </section>
+
+    <div class="grid-3">
+      <section class="card">
+        <h3 class="card-title">Pending Signup Requests</h3>
+        <p class="card-subtitle">
+          <strong>{{ pending_requests_count }}</strong> pending globally &middot;
+          <strong>{{ unassigned_pending_count }}</strong> unassigned zone(s).
+        </p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'shifts:admin_pending_requests' %}" class="btn btn-primary btn-sm">Review Pending Requests</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">User &amp; Role Management</h3>
+        <p class="card-subtitle">Search {{ active_users_count }} active users and manage roles cleanly.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'accounts:admin_user_list' %}" class="btn btn-primary btn-sm">Manage Users</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">Zone Lead Assignment</h3>
+        <p class="card-subtitle">Enforce 1:1 active ZONE_LEAD assignments across event zones.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'events:admin_zone_lead_list' %}" class="btn btn-primary btn-sm">Manage Zone Leads</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">Events &amp; Zones</h3>
+        <p class="card-subtitle">Inspect and manage {{ total_events_count }} platform events and event zones.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'events:event_list' %}" class="btn btn-primary btn-sm">Open Events</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">Shift Management</h3>
+        <p class="card-subtitle">View, publish, or cancel shifts across all events.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'shifts:shift_list' %}" class="btn btn-primary btn-sm">Open Shifts</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">Platform &amp; Event Announcements</h3>
+        <p class="card-subtitle">Broadcast platform-wide or event-specific notices and deactivate stale alerts.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'events:admin_announcement_list' %}" class="btn btn-primary btn-sm">Manage Announcements</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">Platform Audit History</h3>
+        <p class="card-subtitle">Inspect the immutable platform-wide AuditLog trail with actor, action, result, and date filters.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'audit:admin_audit_log_list' %}" class="btn btn-primary btn-sm">Open Audit Explorer</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">System Management &middot; Data Reset</h3>
+        <p class="card-subtitle">Execute controlled Operational Data Reset or Complete System Reset with password confirmation.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'core:admin_data_reset' %}" class="btn btn-danger btn-sm">Open Data Reset</a>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

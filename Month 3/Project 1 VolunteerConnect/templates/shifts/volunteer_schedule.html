@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">My Shifts &amp; Application History</h2>
+          <p class="card-subtitle">Manage active PENDING and CONFIRMED placements and review all historical attempts.</p>
+        </div>
+        <div class="table-actions">
+          {% include 'partials/live_status.html' %}
+          <a href="{% url 'shifts:volunteer_shift_list' %}" class="btn btn-primary btn-sm">Find Shifts</a>
+        </div>
+      </div>
+
+      <form
+        method="get"
+        action="{% url 'shifts:volunteer_schedule' %}"
+        class="filter-bar"
+        style="margin-bottom: 0;"
+        data-live-filter-form
+        data-live-endpoint="{% url 'shifts:live_volunteer_schedule' %}"
+        data-results-target="#live-results-container"
+      >
+        <select name="status" class="form-input" aria-label="Filter schedule by status">
+          <option value="">All Statuses</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary" data-filter-submit>Filter</button>
+        <a
+          href="{% url 'shifts:volunteer_schedule' %}"
+          class="btn btn-secondary"
+          data-filter-reset
+          {% if not status_filter %}style="display:none;"{% endif %}
+        >Reset</a>
+      </form>
+    </section>
+
+    <div
+      id="live-results-container"
+      data-live-poll-url="{% url 'shifts:live_volunteer_schedule' %}"
+      data-poll-interval="5000"
+    >
+      {% include 'shifts/partials/_volunteer_schedule_results.html' %}
+    </div>
+  </div>
+{% endblock %}

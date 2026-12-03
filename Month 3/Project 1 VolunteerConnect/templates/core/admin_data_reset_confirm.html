@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card" style="border-left: 4px solid var(--danger);">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ confirm_title }}</h2>
+          <p class="card-subtitle">{{ confirm_subtitle }}</p>
+        </div>
+        <a href="{% url 'core:admin_data_reset' %}" class="btn btn-secondary btn-sm">Back to Data Reset</a>
+      </div>
+
+      <div class="alert alert-error" style="margin: 0;">
+        <span>
+          <strong>Permanent &amp; Irreversible Operation:</strong>
+          This action executes atomically inside a system-wide maintenance lock and cannot be undone through the application.
+        </span>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Summary of Records to Delete</h3>
+            <p class="card-subtitle">Live database counts that will be removed if you confirm.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Record Type</th>
+                <th>Count to Delete</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Events</td><td><strong>{{ counts.events }}</strong></td></tr>
+              <tr><td>Zones</td><td><strong>{{ counts.zones }}</strong></td></tr>
+              <tr><td>Shifts</td><td><strong>{{ counts.shifts }}</strong></td></tr>
+              <tr><td>Shift Signups</td><td><strong>{{ counts.signups }}</strong></td></tr>
+              <tr><td>Attendance Records</td><td><strong>{{ counts.attendances }}</strong></td></tr>
+              <tr><td>Notifications</td><td><strong>{{ counts.notifications }}</strong></td></tr>
+              <tr><td>Announcements (incl. {{ counts.platform_announcements }} platform-wide)</td><td><strong>{{ counts.announcements }}</strong></td></tr>
+              <tr><td>Shift Tasks</td><td><strong>{{ counts.shift_tasks }}</strong></td></tr>
+              <tr><td>Task Collaborators</td><td><strong>{{ counts.task_collaborators }}</strong></td></tr>
+              <tr><td>Task Submissions</td><td><strong>{{ counts.task_submissions }}</strong></td></tr>
+              <tr><td>Completion Reports / Revisions / Reviews</td><td><strong>{{ counts.completion_reports }} / {{ counts.completion_report_revisions }} / {{ counts.completion_report_reviews }}</strong></td></tr>
+              {% if mode == 'operational' %}
+                <tr><td>Operational AuditLog Records</td><td><strong>{{ counts.operational_audit_logs }}</strong></td></tr>
+              {% else %}
+                <tr><td>All Non-Reset AuditLog Records</td><td><strong>{{ counts.non_reset_audit_logs_to_delete }}</strong></td></tr>
+                <tr><td>Organizer Accounts</td><td><strong>{{ counts.organizers_to_delete }}</strong></td></tr>
+                <tr><td>Zone Lead Accounts</td><td><strong>{{ counts.zone_leads_to_delete }}</strong></td></tr>
+                <tr><td>Volunteer Accounts</td><td><strong>{{ counts.volunteers_to_delete }}</strong></td></tr>
+                <tr><td>Other Admin Accounts</td><td><strong>{{ counts.other_admins_to_delete }}</strong></td></tr>
+                <tr><td>User Group / Permission Links</td><td><strong>{{ counts.user_group_links_to_delete|add:counts.user_permission_links_to_delete }}</strong></td></tr>
+                <tr><td>Django Admin Log Entries (deleted users)</td><td><strong>{{ counts.admin_log_entries_to_delete }}</strong></td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+
+        <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+          <div class="detail-label" style="margin-bottom: 0.35rem;">Preserved After Execution</div>
+          {% if mode == 'operational' %}
+            <p class="card-subtitle" style="margin: 0;">
+              All <strong>{{ counts.total_users_preserved }}</strong> existing user accounts, passwords, roles, User governance AuditLog records ({{ counts.user_governance_audit_logs }}), and System Reset AuditLog records remain intact.
+            </p>
+          {% else %}
+            <p class="card-subtitle" style="margin: 0;">
+              Only your authenticated Admin account (<strong>{{ user.username }}</strong>), its password hash, ADMIN role, active session, Django auth tables, and System Reset AuditLog records remain intact.
+            </p>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Authorization &amp; Final Confirmation</h3>
+            <p class="card-subtitle">Type the exact phrase and re-enter your Administrator password to proceed.</p>
+          </div>
+        </div>
+
+        <form method="post" class="form-stack" data-single-submit-form>
+          {% csrf_token %}
+          <input type="hidden" name="submission_token" value="{{ submission_token }}">
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-error">
+              <ul class="form-errors" style="margin: 0; color: inherit;">
+                {% for err in form.non_field_errors %}
+                  <li>{{ err }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="form-group">
+            <label for="{{ form.confirmation_phrase.id_for_label }}" class="form-label">
+              {{ form.confirmation_phrase.label }}
+            </label>
+            <p class="form-help" style="margin: 0;">
+              Enter the exact phrase: <code>{{ expected_phrase }}</code>
+            </p>
+            {{ form.confirmation_phrase }}
+            {% if form.confirmation_phrase.errors %}
+              <ul class="form-errors">
+                {% for err in form.confirmation_phrase.errors %}
+                  <li>{{ err }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.password.id_for_label }}" class="form-label">
+              {{ form.password.label }}
+            </label>
+            {{ form.password }}
+            {% if form.password.errors %}
+              <ul class="form-errors">
+                {% for err in form.password.errors %}
+                  <li>{{ err }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-inline" for="{{ form.confirm_irreversible.id_for_label }}">
+              {{ form.confirm_irreversible }}
+              <span>{{ form.confirm_irreversible.label }}</span>
+            </label>
+            {% if form.confirm_irreversible.errors %}
+              <ul class="form-errors">
+                {% for err in form.confirm_irreversible.errors %}
+                  <li>{{ err }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+
+          <div class="table-actions" style="padding-top: 0.5rem;">
+            <button type="submit" class="btn btn-danger" data-submit-btn>{{ action_label }}</button>
+            <a href="{% url 'core:admin_data_reset' %}" class="btn btn-secondary">Cancel</a>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% if zones %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Zone</th>
+          <th>Assigned Zone Lead</th>
+          <th>Shifts</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for zone in zones %}
+          <tr>
+            <td><a href="{% url 'events:zone_detail' event.id zone.id %}"><strong>{{ zone.name }}</strong></a></td>
+            <td>
+              {% if zone.zone_lead %}
+                <span class="badge badge-teal">{{ zone.zone_lead.display_username }}</span>
+              {% else %}
+                <span class="badge badge-draft">Unassigned</span>
+              {% endif %}
+            </td>
+            <td>{{ zone.shift_count }}</td>
+            <td class="table-actions">
+              <a href="{% url 'events:zone_detail' event.id zone.id %}" class="btn btn-secondary btn-sm">View</a>
+              {% if can_manage %}
+                <a href="{% url 'events:zone_edit' event.id zone.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="{% url 'events:zone_assign_lead' zone.id %}" class="btn btn-secondary btn-sm">Assign Lead</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <p><strong>No zones created yet.</strong></p>
+    {% if can_manage %}
+      <p class="card-subtitle">Add at least one zone before creating shifts for this event.</p>
+      <a href="{% url 'events:zone_create' event.id %}" class="btn btn-primary btn-sm">Add First Zone</a>
+    {% endif %}
+  </div>
+{% endif %}

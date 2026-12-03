@@ -1,0 +1,21 @@
+{% extends 'auth_base.html' %}
+
+{% block content %}
+  <div class="auth-card" data-testid="account-deleted-confirmation">
+    <h1 class="auth-title">Account Deleted</h1>
+    <p class="auth-subtitle">
+      Your VolunteerConnect account has been permanently deleted, your active sessions have been signed out, and your personal information has been removed.
+    </p>
+
+    <div class="alert alert-info" style="margin-bottom: 1.25rem;">
+      <span>
+        Your former email address is now available if you choose to register a new account in the future.
+      </span>
+    </div>
+
+    <div class="table-actions">
+      <a href="{% url 'accounts:login' %}" class="btn btn-primary">Return to Sign In</a>
+      <a href="{% url 'accounts:register' %}" class="btn btn-secondary">Register New Account</a>
+    </div>
+  </div>
+{% endblock %}

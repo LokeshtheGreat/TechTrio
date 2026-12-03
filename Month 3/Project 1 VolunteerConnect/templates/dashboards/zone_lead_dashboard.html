@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card" style="padding: 1rem 1.25rem;">
+      <div class="card-header" style="margin-bottom: 0;">
+        <div>
+          <h2 class="card-title">Zone Lead Operational Workspace</h2>
+          <p class="card-subtitle">Live oversight of your assigned zone's shifts, pending requests, confirmed roster, and alerts.</p>
+        </div>
+        <div class="table-actions">
+          {% include 'partials/live_status.html' %}
+        </div>
+      </div>
+    </section>
+
+    <div
+      id="live-results-container"
+      data-live-poll-url="{% url 'shifts:live_zone_lead_dashboard' %}"
+      data-poll-interval="5000"
+    >
+      {% include 'shifts/partials/_zone_lead_dashboard_content.html' %}
+    </div>
+  </div>
+{% endblock %}

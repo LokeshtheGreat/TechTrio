@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Events Management</h2>
+          <p class="card-subtitle">
+            {% if is_admin_view %}
+              Platform-wide view of all events across every Organizer and status.
+            {% else %}
+              Manage your assigned events in Section A and browse other active events in read-only mode in Section B.
+            {% endif %}
+          </p>
+        </div>
+        <div class="table-actions">
+          {% include 'partials/live_status.html' %}
+          <a href="{% url 'events:event_create' %}" class="btn btn-primary">+ Create Event</a>
+        </div>
+      </div>
+
+      <form
+        method="get"
+        action="{% url 'events:event_list' %}"
+        class="filter-bar"
+        style="margin-bottom: 0;"
+        data-live-filter-form
+        data-live-endpoint="{% url 'events:live_event_list' %}"
+        data-results-target="#live-results-container"
+      >
+        <input type="text" name="q" value="{{ search_query }}" class="form-input" placeholder="Search event title or location..." aria-label="Search events">
+        <select name="status" class="form-input" aria-label="Filter by status">
+          <option value="">All Statuses</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary" data-filter-submit>Filter</button>
+        <a
+          href="{% url 'events:event_list' %}"
+          class="btn btn-secondary"
+          data-filter-reset
+          {% if not search_query and not status_filter %}style="display:none;"{% endif %}
+        >Reset</a>
+      </form>
+    </section>
+
+    <div
+      id="live-results-container"
+      class="stack-md"
+      data-live-poll-url="{% url 'events:live_event_list' %}"
+      data-poll-interval="5000"
+    >
+      {% include 'events/partials/_event_list_results.html' %}
+    </div>
+  </div>
+{% endblock %}

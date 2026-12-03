@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Published Events &amp; Registration</h2>
+          <p class="card-subtitle">Register for active events to unlock Event Chat with organizers, zone leads, and approved volunteers.</p>
+        </div>
+        <div class="table-actions">
+          <a href="{% url 'shifts:volunteer_shift_list' %}" class="btn btn-secondary btn-sm">Find Shifts</a>
+        </div>
+      </div>
+
+      <form method="get" action="{% url 'events:volunteer_event_list' %}" class="filter-bar" style="margin-bottom:0;">
+        <input
+          type="text"
+          name="q"
+          value="{{ search_query }}"
+          class="form-input"
+          placeholder="Search events by title or location..."
+          aria-label="Search published events"
+        >
+        <button type="submit" class="btn btn-secondary">Search</button>
+        {% if search_query %}
+          <a href="{% url 'events:volunteer_event_list' %}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+      </form>
+    </section>
+
+    {% if events %}
+      <section class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Organizer</th>
+                <th>Dates</th>
+                <th>Registration Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ev in events %}
+                <tr data-testid="volunteer-event-row-{{ ev.id }}">
+                  <td>
+                    <strong>{{ ev.title }}</strong>
+                    <div class="form-help">{{ ev.location }} &middot; {{ ev.zone_count }} zone{{ ev.zone_count|pluralize }} &middot; {{ ev.shift_count }} shift{{ ev.shift_count|pluralize }}</div>
+                  </td>
+                  <td>{{ ev.organizer.display_username }}</td>
+                  <td>{{ ev.start_date }} &ndash; {{ ev.end_date }}</td>
+                  <td>
+                    {% if ev.latest_registration %}
+                      <span class="badge badge-{{ ev.latest_registration.status|lower }}" data-testid="event-reg-status-{{ ev.id }}">
+                        {{ ev.latest_registration.get_status_display }}
+                      </span>
+                      {% if ev.latest_registration.status == 'REJECTED' and ev.latest_registration.rejection_reason %}
+                        <div class="form-help">Reason: {{ ev.latest_registration.rejection_reason }}</div>
+                      {% endif %}
+                    {% else %}
+                      <span class="status-chip">Not Registered</span>
+                    {% endif %}
+                  </td>
+                  <td class="table-actions">
+                    {% if ev.can_access_event_chat %}
+                      <a href="{% url 'chat:event_chat' ev.id %}" class="btn btn-primary btn-sm" data-testid="volunteer-event-chat-link-{{ ev.id }}">
+                        Event Chat
+                        {% if ev.unread_chat_count %}
+                          <span class="nav-count-badge" data-testid="event-chat-unread-badge-{{ ev.id }}">{{ ev.unread_chat_count }}</span>
+                        {% endif %}
+                      </a>
+                    {% endif %}
+                    {% if ev.can_register %}
+                      <form method="post" action="{% url 'events:volunteer_event_register' ev.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary btn-sm" data-testid="register-event-btn-{{ ev.id }}">Register for Event</button>
+                      </form>
+                    {% elif ev.can_cancel_registration %}
+                      <form method="post" action="{% url 'events:volunteer_event_registration_cancel' ev.active_registration.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary btn-sm" data-testid="cancel-event-reg-btn-{{ ev.id }}">Cancel Registration</button>
+                      </form>
+                    {% elif ev.is_registration_closed and not ev.active_registration %}
+                      <span class="form-help">Ended</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% else %}
+      <section class="card">
+        <div class="empty-state">
+          <p><strong>No published events matched your search.</strong></p>
+          <p class="card-subtitle">Check back later or clear your search filter.</p>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}
