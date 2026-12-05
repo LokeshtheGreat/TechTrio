@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="card" style="max-width: 640px;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Confirm Role Change</h2>
+        <p class="card-subtitle">
+          Account: <strong>{{ target_user.username }}</strong> ({{ target_user.email }}) &middot;
+          Current role: <strong>{{ target_user.get_role_display }}</strong>
+        </p>
+      </div>
+      <a href="{% url 'accounts:admin_user_detail' target_user.id %}" class="btn btn-secondary btn-sm">Back</a>
+    </div>
+
+    {% if target_user.id == user.id %}
+      <div class="alert alert-error">
+        <span>Administrators cannot change their own role.</span>
+      </div>
+    {% elif not target_user.is_active %}
+      <div class="alert alert-error">
+        <span>Role changes aren't available for inactive accounts.</span>
+      </div>
+    {% elif target_user.role == 'ADMIN' %}
+      <div class="alert alert-error">
+        <span>Administrator accounts can't be changed here.</span>
+      </div>
+    {% elif assigned_zone %}
+      <div class="alert alert-warning">
+        <span>
+          <strong>{{ target_user.username }}</strong> is currently assigned to zone
+          <strong>{{ assigned_zone.name }}</strong> ({{ assigned_zone.event.title }}).
+          Remove their assignment in <a href="{% url 'events:zone_assign_lead' assigned_zone.id %}">Zone Lead Assignment</a> before changing their role.
+        </span>
+      </div>
+    {% else %}
+      <div class="alert alert-info" style="margin-bottom: 1rem;">
+        <span>
+          Role changes take effect immediately and are recorded in the audit log. They do not change
+          system administrator access or Zone Lead assignments.
+        </span>
+      </div>
+
+      <form
+        method="post"
+        class="form-stack"
+        data-confirm="Change {{ target_user.username }}'s role to the selected role?"
+        novalidate
+      >
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <ul class="form-errors">
+            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.role.id_for_label }}">{{ form.role.label }}</label>
+          {{ form.role }}
+          {% if form.role.help_text %}<span class="form-help">{{ form.role.help_text }}</span>{% endif %}
+          {% if form.role.errors %}
+            <ul class="form-errors">
+              {% for error in form.role.errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div class="table-actions">
+          <button type="submit" class="btn btn-primary">Confirm Role Change</button>
+          <a href="{% url 'accounts:admin_user_detail' target_user.id %}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

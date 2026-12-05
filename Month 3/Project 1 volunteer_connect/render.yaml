@@ -1,0 +1,83 @@
+# Render Blueprint for the VolunteerConnect Django service.
+#
+# NOTE ON LOCATION: Render reads render.yaml from the *root* of the connected Git
+# repository. If the service is created from a monorepo that contains this project
+# in a subdirectory, move/copy this file to the repository root and uncomment
+# `rootDir` below (its value must match the project's path inside that repo).
+#
+# Migrations are intentionally NOT applied here. The start command only *checks*
+# for unapplied migrations and refuses to boot if any exist, so a deploy can never
+# silently mutate the production schema.
+services:
+  - type: web
+    name: volunteerconnect
+    runtime: python
+    plan: free
+    rootDir: "Month 3/Project 1 volunteer_connect"
+    buildFilter:
+      paths:
+        - "Month 3/Project 1 volunteer_connect/**"
+    buildCommand: >-
+      pip install --upgrade pip &&
+      pip install -r requirements.txt &&
+      python manage.py collectstatic --noinput
+    startCommand: >-
+      python manage.py migrate --check &&
+      gunicorn config.wsgi:application
+      --bind 0.0.0.0:$PORT
+      --workers 2
+      --timeout 60
+      --access-logfile -
+      --error-logfile -
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings
+      - key: DEBUG
+        value: "False"
+      # Generated once by Render and kept stable for the life of the service.
+      - key: SECRET_KEY
+        generateValue: true
+      # Aiven PostgreSQL connection URI (ssl_require is applied by settings).
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SSL_REQUIRE
+        value: "True"
+      - key: DB_CONN_MAX_AGE
+        value: "0"
+      # Public hostnames. RENDER_EXTERNAL_HOSTNAME is also trusted automatically.
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: TRUST_X_FORWARDED_PROTO
+        value: "True"
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+      - key: SECURE_HSTS_SECONDS
+        value: "3600"
+      - key: SESSION_COOKIE_SECURE
+        value: "True"
+      - key: CSRF_COOKIE_SECURE
+        value: "True"
+      # Transactional email (email verification, password reset, 2FA OTP).
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: EMAIL_USE_TLS
+        value: "True"
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      # Required for Email OTP digests; supply a dedicated random value.
+      - key: EMAIL_OTP_PEPPER
+        generateValue: true
+      - key: LOG_LEVEL
+        value: INFO

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Volunteer Workspace</h2>
+          <p class="card-subtitle">Discover published shifts, submit requests, and track your schedule.</p>
+        </div>
+        <span class="status-chip status-chip-teal">Role: Volunteer</span>
+      </div>
+      <p>Signed in as <strong>{{ user.username }}</strong>.</p>
+    </section>
+
+    {% if not user.has_volunteer_verification_clearance %}
+      <section class="card" data-testid="email-verification-banner">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Email Verification Required</h3>
+            <p class="card-subtitle">
+              Verify <strong>{{ user.email }}</strong> to unlock shift discovery, shift signups, schedule actions, and volunteer tasks.
+            </p>
+          </div>
+          <span class="badge badge-pending">Unverified</span>
+        </div>
+        <div class="table-actions">
+          <a href="{% url 'accounts:verification_pending' %}" class="btn btn-primary btn-sm">Verification Status</a>
+          <form method="post" action="{% url 'accounts:resend_verification' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">Resend Verification Email</button>
+          </form>
+        </div>
+      </section>
+    {% endif %}
+
+    {% if user.has_volunteer_verification_clearance %}
+      <div class="grid-3">
+      <section class="card">
+        <h3 class="card-title">Confirmed Shifts</h3>
+        <p class="card-subtitle">{{ confirmed_count }} confirmed placement{{ confirmed_count|pluralize }}.</p>
+        <div style="margin-top: 1rem;" class="table-actions">
+          <a href="{% url 'shifts:volunteer_schedule' %}" class="btn btn-primary btn-sm">My Schedule</a>
+          <a href="{% url 'shifts:volunteer_task_list' %}" class="btn btn-secondary btn-sm">My Tasks</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">Pending Requests</h3>
+        <p class="card-subtitle">{{ pending_count }} request{{ pending_count|pluralize }} awaiting Zone Lead review.</p>
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'shifts:volunteer_shift_list' %}" class="btn btn-primary btn-sm">Find Shifts</a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 class="card-title">Recent Announcements</h3>
+        {% if recent_announcements %}
+          <ul style="margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.88rem;">
+            {% for ann in recent_announcements %}
+              <li><strong>{{ ann.title }}</strong>{% if ann.event %} ({{ ann.event.title }}){% endif %}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="card-subtitle">No active announcements right now.</p>
+        {% endif %}
+        <div style="margin-top: 1rem;">
+          <a href="{% url 'events:volunteer_announcements' %}" class="btn btn-secondary btn-sm">View All Announcements</a>
+        </div>
+      </section>
+    </div>
+    <div class="stack-sm" data-testid="volunteer-dashboard-available-shifts">
+      <h3 class="card-title">Available Shifts</h3>
+      {% include 'shifts/partials/_volunteer_shift_list_results.html' with shifts=available_shifts %}
+    </div>
+    {% if performance_profile %}
+      {% include 'shifts/partials/_volunteer_performance_card.html' with profile=performance_profile subject_user=user card_title="My Performance Profile" card_testid="volunteer-dashboard-performance-card" %}
+    {% endif %}
+    {% include 'shifts/partials/_volunteer_notifications_card.html' with notif_next='dashboard' card_id='volunteer-dashboard-notifications' show_schedule_link=True %}
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ event.title }}</h2>
+          <p class="card-subtitle">{{ event.location }} &middot; {{ event.start_date }} to {{ event.end_date }}</p>
+        </div>
+        <div class="table-actions">
+          <span class="badge badge-{{ event.status|lower }}">{{ event.get_status_display }}</span>
+          {% if not can_manage %}
+            <span class="status-chip">Read-Only View</span>
+          {% endif %}
+          {% if can_access_event_chat %}
+            <a href="{% url 'chat:event_chat' event.id %}" class="btn btn-primary btn-sm" data-testid="event-chat-link">
+              Event Chat
+              {% if event_unread_chat_count %}
+                <span class="nav-count-badge" data-testid="event-chat-unread-badge">{{ event_unread_chat_count }}</span>
+              {% endif %}
+            </a>
+          {% endif %}
+          {% if can_manage %}
+            <a href="{% url 'events:event_edit' event.id %}" class="btn btn-secondary btn-sm">Edit Event</a>
+            <a href="{% url 'events:zone_create' event.id %}" class="btn btn-primary btn-sm">+ Add Zone</a>
+            <a href="{% url 'shifts:shift_create' event.id %}" class="btn btn-primary btn-sm">+ Add Shift</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">Assigned Organizer</span>
+          <span class="detail-value">{{ event.organizer.display_username }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Start Date</span>
+          <span class="detail-value">{{ event.start_date }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">End Date</span>
+          <span class="detail-value">{{ event.end_date }}</span>
+        </div>
+      </div>
+
+      {% if event.description %}
+        <p style="margin-top: 1rem;">{{ event.description }}</p>
+      {% endif %}
+
+      {% if can_publish or can_complete or can_cancel %}
+        <div class="filter-bar" style="margin-top: 1.25rem;">
+          <span class="form-label" style="margin-right: 0.25rem;">Lifecycle Actions:</span>
+          {% if can_publish %}
+            <form method="post" action="{% url 'events:event_publish' event.id %}" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary btn-sm">Publish</button>
+            </form>
+          {% endif %}
+          {% if can_complete %}
+            <form method="post" action="{% url 'events:event_complete' event.id %}" data-confirm="Mark {{ event.title }} as completed? This closes the event lifecycle stage." style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary btn-sm">Complete Event</button>
+            </form>
+          {% endif %}
+          {% if can_cancel %}
+            <form method="post" action="{% url 'events:event_cancel' event.id %}" data-confirm="Cancel event {{ event.title }}?" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger btn-sm">Cancel Event</button>
+            </form>
+          {% endif %}
+        </div>
+        <p class="form-help" style="margin-top: 0.35rem;">
+          Lifecycle actions are authorized and audited; the status field in event editing is limited to Draft and Published.
+        </p>
+      {% elif can_manage %}
+        <p class="form-help" style="margin-top: 1.25rem;">
+          This event is {{ event.get_status_display }}. No further lifecycle actions are available.
+        </p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Event Zones</h3>
+          <p class="card-subtitle">
+            {% if can_manage %}
+              Operational zones scoped strictly to this event.
+            {% else %}
+              Read-only view of zones and assigned Zone Leads for this active event.
+            {% endif %}
+          </p>
+        </div>
+        <div class="table-actions">
+          {% include 'partials/live_status.html' %}
+          <a href="{% url 'events:zone_list' event.id %}" class="btn btn-secondary btn-sm">View All Zones</a>
+          {% if can_manage %}
+            <a href="{% url 'events:zone_create' event.id %}" class="btn btn-primary btn-sm">+ Add Zone</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div
+        id="live-results-container"
+        data-live-poll-url="{% url 'events:live_event_zones' event.id %}?view=detail"
+        data-poll-interval="5000"
+      >
+        {% include 'events/partials/_event_detail_zones.html' %}
+      </div>
+    </section>
+
+    {% if can_manage %}
+      <section class="card" id="event-audit-history-card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Event Audit History</h3>
+            <p class="card-subtitle">Recent immutable state changes strictly scoped to this owned event.</p>
+          </div>
+          <a href="{% url 'audit:organizer_event_audit_logs' event.id %}" class="btn btn-secondary btn-sm">View Full Event Audit</a>
+        </div>
+        {% if event_audit_history %}
+          {% include 'audit/partials/_audit_log_table.html' with entries=event_audit_history %}
+        {% else %}
+          <p class="card-subtitle">No audit entries recorded for this event yet.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Account Deletion Requests</h2>
+          <p class="card-subtitle">Review non-Admin deletion requests. Approval anonymizes the account through the standard deletion service and is recorded in the audit trail.</p>
+        </div>
+        <a href="{% url 'core:admin_dashboard' %}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+      </div>
+
+      <div class="detail-grid" style="margin-bottom: 1rem;">
+        <div class="detail-item">
+          <span class="detail-label">Awaiting Review</span>
+          <span class="detail-value" data-testid="pending-deletion-request-count">{{ pending_count }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Matching Requests</span>
+          <span class="detail-value">{{ total_count }}</span>
+        </div>
+      </div>
+
+      <form method="get" class="filter-bar">
+        <input type="text" name="q" value="{{ search_query }}" class="form-input" placeholder="Search requester username...">
+        <select name="status" class="form-input">
+          <option value="">All Statuses</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        {% if search_query or status_filter %}
+          <a href="{% url 'accounts:admin_deletion_request_list' %}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+      </form>
+
+      {% if requests %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Requester</th>
+                <th>Role</th>
+                <th>Requested</th>
+                <th>Status</th>
+                <th>Reviewed By</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in requests %}
+                <tr>
+                  <td>
+                    {% if item.requester.is_deleted %}
+                      {{ item.requester }}
+                    {% else %}
+                      <a href="{% url 'accounts:admin_user_detail' item.requester.id %}"><strong>{{ item.requester.display_username }}</strong></a>
+                    {% endif %}
+                  </td>
+                  <td>{{ item.requester.get_role_display }}</td>
+                  <td>{{ item.requested_at|date:"Y-m-d H:i" }}</td>
+                  <td><span class="badge badge-{{ item.status|lower }}">{{ item.get_status_display }}</span></td>
+                  <td>
+                    {% if item.reviewed_by %}
+                      {{ item.reviewed_by.display_username }}
+                    {% else %}
+                      &mdash;
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{% url 'accounts:admin_deletion_request_detail' item.id %}" class="btn btn-secondary btn-sm">
+                      {% if item.status == 'PENDING' %}Review{% else %}View{% endif %}
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+          <div class="table-actions" style="margin-top: 1.25rem; justify-content: space-between;">
+            <span class="card-subtitle" style="margin: 0;">
+              Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+            <div class="table-actions">
+              {% if page_obj.has_previous %}
+                <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}{% if status_filter %}&amp;status={{ status_filter }}{% endif %}{% if search_query %}&amp;q={{ search_query }}{% endif %}">Previous</a>
+              {% endif %}
+              {% if page_obj.has_next %}
+                <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}{% if status_filter %}&amp;status={{ status_filter }}{% endif %}{% if search_query %}&amp;q={{ search_query }}{% endif %}">Next</a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="empty-state">
+          <p><strong>No account deletion requests match this filter.</strong></p>
+          <p class="card-subtitle">Pending requests from Volunteers, Organizers, and Zone Leads will appear here.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

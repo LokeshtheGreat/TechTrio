@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md" style="max-width: 760px;">
+    <section class="card" style="border-left: 4px solid var(--warning, #b45309);">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Account Deletion Request Status</h2>
+          <p class="card-subtitle">Track your account deletion requests and Administrator decisions.</p>
+        </div>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-secondary btn-sm">Back to Profile</a>
+      </div>
+
+      <div class="alert alert-info" style="margin-bottom: 1rem;">
+        <span>
+          <strong>Administrator review required:</strong>
+          No personal information is removed until an Administrator approves a pending request,
+          and eligibility is checked again at that moment.
+        </span>
+      </div>
+
+      {% if pending_request %}
+        <div class="alert alert-warning" role="status" data-testid="deletion-request-pending">
+          <span>
+            <strong>Pending review:</strong>
+            Your request was submitted on {{ pending_request.requested_at|date:"Y-m-d H:i" }} IST and is
+            awaiting an Administrator decision. You cannot submit another request while this one is open.
+          </span>
+        </div>
+      {% else %}
+        <div class="alert alert-info" data-testid="deletion-request-none-pending">
+          <span>
+            You have no deletion request awaiting review.
+            {% if eligibility.eligible %}
+              Submit one from the account deletion page, where you reauthenticate and confirm the request.
+            {% else %}
+              Resolve the active responsibilities listed below before submitting a request.
+            {% endif %}
+          </span>
+        </div>
+        <div class="table-actions" style="margin-bottom: 1rem;">
+          <a href="{% url 'accounts:account_delete' %}" class="btn btn-danger btn-sm" data-testid="deletion-request-start-link">
+            Go to Account Deletion
+          </a>
+        </div>
+      {% endif %}
+
+      {% if blocker_summaries %}
+        <div class="stack-sm" data-testid="deletion-request-blockers">
+          <h3 style="margin: 0; font-size: 1rem;">Items Blocking Account Deletion</h3>
+          {% for blocker in blocker_summaries %}
+            <div class="alert alert-warning" role="alert" data-blocker-code="{{ blocker.code }}">
+              <div>{{ blocker.message }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Your Deletion Request History</h2>
+          <p class="card-subtitle">Requests recorded for your account, newest first.</p>
+        </div>
+      </div>
+
+      {% if request_history %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Requested</th>
+                <th>Status</th>
+                <th>Your Note</th>
+                <th>Decided</th>
+                <th>Decision Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for entry in request_history %}
+                <tr>
+                  <td>{{ entry.requested_at|date:"Y-m-d H:i" }}</td>
+                  <td><span class="badge badge-{{ entry.status|lower }}">{{ entry.get_status_display }}</span></td>
+                  <td>{% if entry.reason %}{{ entry.reason }}{% else %}&mdash;{% endif %}</td>
+                  <td>{% if entry.reviewed_at %}{{ entry.reviewed_at|date:"Y-m-d H:i" }}{% else %}&mdash;{% endif %}</td>
+                  <td>{% if entry.decision_reason %}{{ entry.decision_reason }}{% else %}&mdash;{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty-state" data-testid="deletion-request-history-empty">You have not submitted any account deletion requests.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

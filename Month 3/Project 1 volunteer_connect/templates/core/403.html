@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Access Denied (403) | VolunteerConnect{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Access Denied (403)</h2>
+        <p class="card-subtitle">You do not have permission to view or modify this resource.</p>
+      </div>
+      <span class="status-chip">HTTP 403</span>
+    </div>
+    <p>
+      {% if user.is_authenticated %}
+        This page isn't available to your role (<strong>{{ user.get_role_display }}</strong>).
+      {% else %}
+        This page isn't available to your account. Sign in with an account that has access.
+      {% endif %}
+    </p>
+    {% if user.is_authenticated and not user.has_volunteer_verification_clearance %}
+      <p class="card-subtitle">
+        Your Volunteer account has not verified its email address yet. Complete email verification to access shifts, schedules, tasks, and announcements.
+      </p>
+    {% endif %}
+    <div class="table-actions">
+      {% if user.is_authenticated and not user.has_volunteer_verification_clearance %}
+        <a href="{% url 'accounts:verification_pending' %}" class="btn btn-primary">Verify Email Address</a>
+        <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">Return to My Dashboard</a>
+      {% elif user.is_authenticated %}
+        <a href="{% url 'core:dashboard' %}" class="btn btn-primary">Return to My Dashboard</a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="btn btn-primary">Go to Sign In</a>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

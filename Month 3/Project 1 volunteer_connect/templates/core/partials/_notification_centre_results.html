@@ -1,0 +1,93 @@
+{% if notifications %}
+  <div class="notif-list" data-notification-list>
+    {% for notif in notifications %}
+      <article
+        class="notif-item notification-centre-item {% if not notif.is_read %}is-unread{% endif %}"
+        data-notification-id="{{ notif.id }}"
+        data-notification-type="{{ notif.notification_type }}"
+      >
+        <div class="notification-item-main">
+          <div class="table-actions notification-item-meta">
+            <span class="badge {% if not notif.is_read %}badge-pending{% else %}badge-draft{% endif %}">
+              {% if notif.is_read %}Read{% else %}Unread{% endif %}
+            </span>
+            <span class="badge {% if notif.notification_type == 'SECURITY_ALERT' %}badge-cancelled{% elif notif.notification_type == 'ANNOUNCEMENT_PUBLISHED' %}badge-pending{% elif notif.notification_type == 'CHAT_EVENT_MESSAGE' or notif.notification_type == 'CHAT_SHIFT_MESSAGE' %}badge-completed{% else %}badge-draft{% endif %}">
+              {{ notif.get_notification_type_display }}
+            </span>
+            {% if notif.effective_status_label %}
+              <span class="badge {% if notif.is_live_actionable %}badge-published{% else %}badge-draft{% endif %}">
+                {{ notif.effective_status_label }}
+              </span>
+            {% endif %}
+            <time datetime="{{ notif.last_notified_at|date:'c' }}" class="notification-time">
+              {{ notif.last_notified_at|date:"Y-m-d H:i" }} IST
+            </time>
+          </div>
+          <h3 class="notification-item-title">{{ notif.title }}</h3>
+          <p class="notification-item-message">{{ notif.message }}</p>
+        </div>
+
+        <div class="table-actions notification-item-actions">
+          {% if notif.is_currently_assigned and notif.signup_id %}
+            <a
+              href="{% url 'shifts:zone_lead_signup_detail' notif.signup_id %}"
+              class="btn btn-sm {% if notif.is_live_actionable %}btn-primary{% else %}btn-secondary{% endif %}"
+            >{% if notif.is_live_actionable %}Review Request{% else %}View Request{% endif %}</a>
+          {% elif not notif.hide_open %}
+            <a href="{% url 'core:notification_open' notif.id %}" class="btn btn-primary btn-sm">
+              Open
+            </a>
+          {% endif %}
+          {% if not notif.is_read %}
+            <form method="post" action="{% url 'core:notification_mark_read' notif.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn btn-secondary btn-sm">Mark Read</button>
+            </form>
+          {% endif %}
+          {% if notif.signup_id and notif.resolved_at and not notif.is_live_actionable %}
+            <span class="notification-resolved-meta card-subtitle">
+              Resolved: {{ notif.resolved_at|date:"Y-m-d H:i" }} IST
+            </span>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="table-actions" style="margin-top: 1.25rem; justify-content: space-between;">
+      <span class="card-subtitle" style="margin: 0;">
+        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+      </span>
+      <div class="table-actions">
+        {% if page_obj.has_previous %}
+          <a
+            href="?category={{ category_filter }}&status={{ status_filter }}&page={{ page_obj.previous_page_number }}"
+            class="btn btn-secondary btn-sm"
+          >Previous</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a
+            href="?category={{ category_filter }}&status={{ status_filter }}&page={{ page_obj.next_page_number }}"
+            class="btn btn-secondary btn-sm"
+          >Next</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+{% else %}
+  <div class="empty-state" data-empty-notifications>
+    <p><strong>No notifications to show</strong></p>
+    <p class="card-subtitle">
+      {% if status_filter == 'unread' %}
+        You are all caught up with zero unread notifications in this view.
+      {% else %}
+        New alerts for chats, shifts, events, signups, announcements, and account security will appear here.
+      {% endif %}
+    </p>
+    {% if category_filter != 'all' or status_filter != 'all' %}
+      <a href="{% url 'core:notification_centre' %}" class="btn btn-primary btn-sm">View All Notifications</a>
+    {% endif %}
+  </div>
+{% endif %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <h2 class="card-title">Remove application restriction</h2>
+      <p class="card-subtitle">
+        Volunteer: <strong>{{ volunteer_name }}</strong> &middot;
+        Shift: <strong>{{ shift_name }}</strong>
+      </p>
+      <p style="margin-top: 0.75rem;">
+        This will remove the restriction that prevents this volunteer from reapplying
+        for this shift. The original rejected application will remain rejected.
+      </p>
+      <form method="post" action="{{ confirm_url }}" class="stack-sm" style="margin-top: 1rem;">
+        {% csrf_token %}
+        <div>
+          <label for="reversal_reason" class="form-label">Reversal Reason (Optional)</label>
+          <textarea id="reversal_reason" name="reversal_reason" class="form-input" rows="3" placeholder="Optional reason for removing the restriction"></textarea>
+        </div>
+        <div class="table-actions">
+          <button type="submit" class="btn btn-danger">Confirm</button>
+          <a href="{{ cancel_url }}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </div>
+{% endblock %}

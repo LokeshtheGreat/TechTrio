@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md" style="max-width: 860px;">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Deletion Request #{{ deletion_request.id }}</h2>
+          <p class="card-subtitle">
+            Submitted {{ deletion_request.requested_at|date:"Y-m-d H:i" }} IST &middot;
+            <span class="badge badge-{{ deletion_request.status|lower }}">{{ deletion_request.get_status_display }}</span>
+          </p>
+        </div>
+        <a href="{% url 'accounts:admin_deletion_request_list' %}" class="btn btn-secondary btn-sm">Back to Queue</a>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">Requester</span>
+          <span class="detail-value">
+            {% if requester.is_deleted %}
+              {{ requester }}
+            {% else %}
+              <a href="{% url 'accounts:admin_user_detail' requester.id %}">{{ requester.display_username }}</a>
+            {% endif %}
+          </span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Role</span>
+          <span class="detail-value">{{ requester.get_role_display }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Account Status</span>
+          <span class="detail-value">
+            {% if requester.is_deleted %}
+              Anonymized{% if requester.deleted_at %} ({{ requester.deleted_at|date:"Y-m-d H:i" }} IST){% endif %}
+            {% elif requester.is_active %}
+              Active
+            {% else %}
+              Inactive
+            {% endif %}
+          </span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Reviewed By</span>
+          <span class="detail-value">
+            {% if deletion_request.reviewed_by %}
+              {{ deletion_request.reviewed_by.display_username }}
+              {% if deletion_request.reviewed_at %}<br><small>{{ deletion_request.reviewed_at|date:"Y-m-d H:i" }} IST</small>{% endif %}
+            {% else %}
+              &mdash;
+            {% endif %}
+          </span>
+        </div>
+      </div>
+
+      <div class="stack-sm" style="margin-top: 1rem;">
+        <h3 style="margin: 0; font-size: 1rem;">Requester's Note</h3>
+        <p style="margin: 0;">{% if deletion_request.reason %}{{ deletion_request.reason }}{% else %}&mdash;{% endif %}</p>
+      </div>
+
+      {% if deletion_request.decision_reason %}
+        <div class="stack-sm" style="margin-top: 1rem;">
+          <h3 style="margin: 0; font-size: 1rem;">Decision Note</h3>
+          <p style="margin: 0;">{{ deletion_request.decision_reason }}</p>
+        </div>
+      {% endif %}
+    </section>
+
+    {% if is_pending %}
+      <section class="card" data-testid="deletion-request-eligibility">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Eligibility Re-Check</h2>
+            <p class="card-subtitle">Eligibility is evaluated again inside the approval transaction immediately before anonymization.</p>
+          </div>
+          {% if eligibility and eligibility.eligible %}
+            <span class="badge badge-completed">Eligible</span>
+          {% else %}
+            <span class="badge badge-rejected">Blocked</span>
+          {% endif %}
+        </div>
+
+        {% if blocker_summaries %}
+          <div class="stack-sm">
+            {% for blocker in blocker_summaries %}
+              <div class="alert alert-warning" role="alert" data-blocker-code="{{ blocker.code }}">
+                <div>{{ blocker.message }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </section>
+
+      {% if is_own_request %}
+        <section class="card">
+          <div class="alert alert-error" role="alert" data-testid="self-review-blocked">
+            <span><strong>Self-review blocked:</strong> you cannot review your own account deletion request.</span>
+          </div>
+        </section>
+      {% else %}
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Record a Decision</h2>
+              <p class="card-subtitle">Approval permanently anonymizes the account. A rejection keeps the account active and notifies the requester.</p>
+            </div>
+          </div>
+
+          {% if decision_form.non_field_errors %}
+            <ul class="form-errors">
+              {% for error in decision_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+
+          <form method="post" action="{% url 'accounts:admin_deletion_request_approve' deletion_request.id %}" class="form-stack" data-testid="deletion-request-approve-form">
+            {% csrf_token %}
+            <div class="form-group">
+              <label class="form-label" for="approve-decision-reason">Approval Note (Optional)</label>
+              <textarea name="decision_reason" id="approve-decision-reason" class="form-input" rows="3" maxlength="1000"></textarea>
+            </div>
+            <div class="table-actions">
+              <button type="submit" class="btn btn-danger" data-testid="deletion-request-approve">
+                Approve &amp; Anonymize Account
+              </button>
+            </div>
+          </form>
+
+          <form method="post" action="{% url 'accounts:admin_deletion_request_reject' deletion_request.id %}" class="form-stack" style="margin-top: 1rem;" data-testid="deletion-request-reject-form">
+            {% csrf_token %}
+            <div class="form-group">
+              <label class="form-label" for="reject-decision-reason">Rejection Reason (Required)</label>
+              <textarea name="decision_reason" id="reject-decision-reason" class="form-input" rows="3" maxlength="1000" required></textarea>
+            </div>
+            <div class="table-actions">
+              <button type="submit" class="btn btn-secondary" data-testid="deletion-request-reject">
+                Reject Request
+              </button>
+            </div>
+          </form>
+        </section>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endblock %}

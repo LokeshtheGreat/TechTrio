@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% load user_attribution %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Confirmed Volunteer Roster &amp; Attendance</h2>
+          {% if assigned_zone %}
+            <p class="card-subtitle">
+              Zone: <strong>{{ assigned_zone.name }}</strong> &middot;
+              Event: <strong>{{ assigned_zone.event.title }}</strong> (Confirmed signups grouped by shift)
+            </p>
+          {% else %}
+            <p class="card-subtitle">No active zone assignment.</p>
+          {% endif %}
+        </div>
+        <div class="table-actions">
+          <a href="{% url 'shifts:zone_lead_request_list' %}" class="btn btn-secondary btn-sm">Signup Requests</a>
+          <a href="{% url 'core:notification_centre' %}?category=signups" class="btn btn-secondary btn-sm">Notifications</a>
+        </div>
+      </div>
+
+      {% if assigned_zone %}
+        <form method="get" action="{% url 'shifts:zone_lead_attendance_list' %}" class="filter-bar" style="margin-bottom: 0;">
+          <input type="text" name="q" value="{{ search_query }}" class="form-input" placeholder="Search volunteer or shift..." aria-label="Search roster">
+          <select name="shift" class="form-input" aria-label="Filter by shift">
+            <option value="">All Zone Shifts</option>
+            {% for s in shifts %}
+              <option value="{{ s.id }}" {% if shift_filter == s.id|stringformat:'s' %}selected{% endif %}>{{ s.title }} ({{ s.start_time|shift_moment }})</option>
+            {% endfor %}
+          </select>
+          <select name="attendance" class="form-input" aria-label="Filter by attendance status">
+            <option value="">All Attendance States</option>
+            <option value="unrecorded" {% if attendance_filter == 'unrecorded' %}selected{% endif %}>Awaiting Attendance</option>
+            <option value="recorded" {% if attendance_filter == 'recorded' %}selected{% endif %}>Recorded</option>
+          </select>
+          <button type="submit" class="btn btn-secondary">Filter</button>
+          {% if search_query or shift_filter or attendance_filter %}
+            <a href="{% url 'shifts:zone_lead_attendance_list' %}" class="btn btn-secondary">Reset</a>
+          {% endif %}
+        </form>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      {% if not assigned_zone %}
+        <div class="empty-state">
+          <p><strong>No Zone Assigned</strong></p>
+          <p class="card-subtitle">You will see confirmed volunteers and attendance controls once assigned to a zone.</p>
+        </div>
+      {% elif shift_groups %}
+        <div class="stack-md">
+          {% for group in shift_groups %}
+            <div class="shift-group-card">
+              <div class="shift-group-header">
+                <div>
+                  <strong>{{ group.shift.title }}</strong>
+                  <span class="card-subtitle" style="margin-left: 0.5rem;">{{ group.shift.start_time|shift_window:group.shift.end_time }} IST</span>
+                </div>
+                <div class="table-actions">
+                  <span class="badge {{ group.shift.phase_badge_class }}">{{ group.shift.operational_phase }}</span>
+                  <span class="badge badge-confirmed">Confirmed: {{ group.confirmed_count }}</span>
+                  <span class="badge badge-teal">Recorded: {{ group.recorded_count }} / {{ group.confirmed_count }}</span>
+                  <a href="{% url 'shifts:zone_lead_shift_detail' group.shift.id %}" class="btn btn-secondary btn-sm">Shift Details</a>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Volunteer</th>
+                      <th>Signup Status</th>
+                      <th>Attendance</th>
+                      <th>Record Attendance</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for signup in group.signups %}
+                      <tr>
+                        <td>
+                          <strong>{{ signup.volunteer|attribution }}</strong>
+                          {% if not signup.volunteer.is_deleted %}<div class="card-subtitle" style="margin:0;">{{ signup.volunteer|attribution_handle }}{% if signup.volunteer.display_email %} &middot; {{ signup.volunteer.display_email }}{% endif %}</div>{% endif %}
+                          {% if signup.performance_profile %}
+                            <div class="form-help">
+                              Zone history &mdash; Attended: {{ signup.performance_profile.verified_shifts_attended }}
+                              &middot; Rate: {{ signup.performance_profile.attendance_rate_display }}
+                              &middot; Tasks: {{ signup.performance_profile.verified_tasks_total }}
+                            </div>
+                          {% endif %}
+                        </td>
+                        <td><span class="badge badge-confirmed">{{ signup.get_status_display }}</span></td>
+                        <td>
+                          {% if signup.attendance %}
+                            <span class="badge badge-{{ signup.attendance.status|lower }}">{{ signup.attendance.get_status_display }}</span>
+                            <div class="card-subtitle" style="margin:0;">
+                              By {{ signup.attendance.recorded_by.display_username }} &middot; {{ signup.attendance.recorded_at|date:"Y-m-d H:i" }}
+                            </div>
+                            {% if signup.attendance.remarks %}
+                              <div class="card-subtitle" style="margin:0;">{{ signup.attendance.remarks }}</div>
+                            {% endif %}
+                          {% else %}
+                            <span class="badge badge-draft">Not Recorded</span>
+                          {% endif %}
+                        </td>
+                        <td>
+                          {% if signup.attendance %}
+                            <span class="card-subtitle">Locked (1:1 Recorded)</span>
+                          {% else %}
+                            <form method="post" action="{% url 'shifts:zone_lead_attendance_record' signup.id %}" class="table-actions">
+                              {% csrf_token %}
+                              <select name="status" class="form-input" style="min-width:120px; width:auto;" aria-label="Attendance status for {{ signup.volunteer|attribution }}">
+                                {% for code, label in attendance_choices %}
+                                  <option value="{{ code }}">{{ label }}</option>
+                                {% endfor %}
+                              </select>
+                              <input type="text" name="remarks" class="form-input" style="min-width:140px; width:auto;" placeholder="Remarks (optional)" aria-label="Attendance remarks">
+                              <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                            </form>
+                          {% endif %}
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p><strong>No confirmed volunteers match these filters.</strong></p>
+          <p class="card-subtitle">Confirmed volunteer signups for {{ assigned_zone.name }} will appear here.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

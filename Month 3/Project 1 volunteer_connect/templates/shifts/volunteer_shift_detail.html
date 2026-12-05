@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ shift.title }}</h2>
+          <p class="card-subtitle">
+            Event: <strong>{{ shift.event.title }}</strong> ({{ shift.event.location }}) &middot;
+            Zone: <strong>{{ shift.zone.name }}</strong>
+          </p>
+        </div>
+        <div class="table-actions">
+          {% if shift_was_cancelled %}
+            <span class="badge badge-cancelled">Shift Cancelled</span>
+          {% elif remaining_seats > 0 %}
+            <span class="badge badge-teal">{{ remaining_seats }} / {{ shift.capacity }} seats available</span>
+          {% else %}
+            <span class="badge badge-cancelled">Shift Full</span>
+          {% endif %}
+          {% if can_access_shift_chat %}
+            <a href="{% url 'chat:shift_chat' shift.id %}" class="btn btn-primary btn-sm" data-testid="shift-chat-link">
+              Shift Chat
+              {% if shift_unread_chat_count %}
+                <span class="nav-count-badge" data-testid="shift-chat-unread-badge">{{ shift_unread_chat_count }}</span>
+              {% endif %}
+            </a>
+          {% endif %}
+          {% if can_access_event_chat %}
+            <a href="{% url 'chat:event_chat' shift.event_id %}" class="btn btn-secondary btn-sm" data-testid="event-chat-link">
+              Event Chat
+              {% if event_unread_chat_count %}
+                <span class="nav-count-badge" data-testid="event-chat-unread-badge">{{ event_unread_chat_count }}</span>
+              {% endif %}
+            </a>
+          {% endif %}
+          <a href="{% url 'shifts:volunteer_shift_list' %}" class="btn btn-secondary btn-sm">Back to Shifts</a>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">Shift Window (IST)</span>
+          <span class="detail-value">{{ shift.start_time|shift_window:shift.end_time }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Confirmed Volunteers</span>
+          <span class="detail-value">{{ confirmed_count }} / {{ shift.capacity }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Zone Lead</span>
+          <span class="detail-value">{% if shift.zone.zone_lead %}{{ shift.zone.zone_lead.display_username }}{% else %}Unassigned{% endif %}</span>
+        </div>
+      </div>
+
+      {% if shift.description %}
+        <p style="margin-top: 1rem;">{{ shift.description }}</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Participation Status</h3>
+          <p class="card-subtitle">New applications enter PENDING status for Zone Lead review before reserving shift capacity.</p>
+        </div>
+        {% if existing_signup %}
+          <span class="badge badge-{{ existing_signup.status|lower }}">{{ existing_signup.get_status_display }}</span>
+        {% endif %}
+      </div>
+
+      {% if active_signup %}
+        {% if active_signup.status == 'PENDING' %}
+          <div class="alert alert-info" style="margin-bottom: 1rem;">
+            <span>Your signup request is currently <strong>Pending</strong> approval by the Zone Lead. Pending requests do not reserve shift capacity.</span>
+          </div>
+          {% if can_withdraw %}
+            <form method="post" action="{% url 'shifts:volunteer_signup_withdraw' active_signup.id %}" class="form-stack" data-confirm="Withdraw your pending application for {{ shift.title }}?">
+              {% csrf_token %}
+              <div class="form-group">
+                <label class="form-label" for="{{ cancel_form.cancellation_reason.id_for_label }}">Withdrawal Note (Optional)</label>
+                {{ cancel_form.cancellation_reason }}
+              </div>
+              <div>
+                <button type="submit" class="btn btn-danger btn-sm">Withdraw</button>
+              </div>
+            </form>
+          {% endif %}
+        {% elif active_signup.status == 'CONFIRMED' %}
+          <div class="alert alert-success" style="margin-bottom: 1rem;">
+            <span>Your spot for this shift is <strong>Confirmed</strong>.</span>
+          </div>
+          {% if can_cancel %}
+            <form method="post" action="{% url 'shifts:volunteer_signup_cancel' active_signup.id %}" class="form-stack" data-confirm="Cancel your confirmed signup for {{ shift.title }}?">
+              {% csrf_token %}
+              <div class="form-group">
+                <label class="form-label" for="{{ cancel_form.cancellation_reason.id_for_label }}">Cancellation Reason (Optional)</label>
+                {{ cancel_form.cancellation_reason }}
+              </div>
+              <div>
+                <button type="submit" class="btn btn-danger btn-sm">Cancel Signup</button>
+              </div>
+            </form>
+          {% else %}
+            <div class="table-actions">
+              <button type="button" class="btn btn-secondary btn-sm" disabled>Cancel Signup (Locked)</button>
+              <span class="card-subtitle" style="margin:0;">
+                {% if has_started %}
+                  This shift has already started and confirmed signups can no longer be cancelled.
+                {% else %}
+                  Attendance has already been recorded for this signup.
+                {% endif %}
+              </span>
+            </div>
+          {% endif %}
+        {% endif %}
+      {% else %}
+        {% if reapply_notice %}
+          <div class="alert alert-{{ reapply_notice_kind }}" style="margin-bottom: 1rem;">
+            <span>
+              {{ reapply_notice }}
+              {% if existing_signup.status == 'REJECTED' and existing_signup.rejection_reason %}
+                (Declined reason: {{ existing_signup.rejection_reason }})
+              {% elif existing_signup.status == 'CANCELLED' and existing_signup.cancellation_reason %}
+                (Cancellation reason: {{ existing_signup.cancellation_reason }})
+              {% endif %}
+            </span>
+          </div>
+        {% endif %}
+
+        {% if can_apply or can_reapply %}
+          <form method="post" action="{% url 'shifts:volunteer_signup_create' shift.id %}" class="form-stack">
+            {% csrf_token %}
+            <div class="form-group">
+              <label class="form-label" for="{{ signup_form.notes.id_for_label }}">{{ signup_form.notes.label }}</label>
+              {{ signup_form.notes }}
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary">
+                {% if can_reapply %}Apply Again{% else %}Apply{% endif %}
+              </button>
+            </div>
+          </form>
+        {% elif shift_was_cancelled %}
+          <p class="card-subtitle" style="margin:0;">Reapplication is disabled because this shift was cancelled.</p>
+        {% elif has_started %}
+          <div class="alert alert-warning">
+            <span>This shift has already started and is no longer accepting applications.</span>
+          </div>
+        {% elif remaining_seats <= 0 %}
+          <div class="alert alert-warning">
+            <span>This shift is currently at full confirmed capacity and is not accepting new requests.</span>
+          </div>
+        {% elif overlap_conflict %}
+          <div class="alert alert-error">
+            <span>
+              Schedule conflict: you already have a confirmed shift ("<strong>{{ overlap_conflict.shift.title }}</strong>",
+              {{ overlap_conflict.shift.start_time|shift_window:overlap_conflict.shift.end_time }} IST)
+              overlapping this time slot.
+            </span>
+          </div>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    {% if attempts %}
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Your Application History for This Shift</h3>
+            <p class="card-subtitle">All submitted attempts are preserved chronologically.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Applied On (IST)</th>
+                <th>Status</th>
+                <th>Source / Decision</th>
+                <th>Updated / Decided (IST)</th>
+                <th>Reason / Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for attempt in attempts %}
+                <tr>
+                  <td>{{ attempt.created_at|date:"Y-m-d H:i" }}</td>
+                  <td><span class="badge badge-{{ attempt.status|lower }}">{{ attempt.get_status_display }}</span></td>
+                  <td>
+                    {% if attempt.status == 'CANCELLED' %}
+                      {{ attempt.cancellation_summary }}
+                    {% elif attempt.status == 'REJECTED' %}
+                      Declined{% if attempt.reviewed_by %} by {{ attempt.reviewed_by.display_handle }}{% endif %}
+                    {% elif attempt.status == 'CONFIRMED' %}
+                      Confirmed{% if attempt.reviewed_by %} by {{ attempt.reviewed_by.display_handle }}{% endif %}
+                    {% else %}
+                      Awaiting Zone Lead review
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if attempt.status == 'CANCELLED' and attempt.cancelled_at %}
+                      {{ attempt.cancelled_at|date:"Y-m-d H:i" }}
+                    {% elif attempt.reviewed_at %}
+                      {{ attempt.reviewed_at|date:"Y-m-d H:i" }}
+                    {% else %}
+                      &mdash;
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if attempt.status == 'REJECTED' %}
+                      {{ attempt.rejection_reason|default:"—" }}
+                    {% elif attempt.status == 'CANCELLED' %}
+                      {{ attempt.cancellation_reason|default:"No reason provided" }}
+                    {% else %}
+                      {{ attempt.notes|default:"—" }}
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    {% include 'partials/_notifications_tabs.html' with section_announcements_active=True %}
+    <section class="card" style="max-width: 720px;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{% if is_edit %}Edit Announcement{% else %}Create Announcement{% endif %}</h2>
+          <p class="card-subtitle">
+            {% if is_admin_panel %}
+              Publish a platform-wide notice or an event-specific announcement for a Published event.
+            {% else %}
+              Publish an operational announcement for a Published event you own.
+            {% endif %}
+          </p>
+        </div>
+        <a href="{% url list_url_name %}" class="btn btn-secondary btn-sm">Back</a>
+      </div>
+
+      {% if not is_admin_panel and not has_selectable_events %}
+        <div class="empty-state">
+          <p><strong>No Published events available.</strong></p>
+          <p class="card-subtitle">You can only publish announcements for Published events that you own.</p>
+          <a href="{% url 'events:event_list' %}" class="btn btn-primary btn-sm">Manage Events</a>
+        </div>
+      {% else %}
+        <form method="post" class="form-stack" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <ul class="form-errors">
+              {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+
+          {% for field in form %}
+            <div class="form-group">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<span class="form-help">{{ field.help_text }}</span>{% endif %}
+              {% if field.errors %}
+                <ul class="form-errors">
+                  {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+          {% endfor %}
+
+          <div class="table-actions">
+            <button type="submit" class="btn btn-primary">
+              {% if is_edit %}Save Changes{% else %}Publish Announcement{% endif %}
+            </button>
+            <a href="{% url list_url_name %}" class="btn btn-secondary">Cancel</a>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

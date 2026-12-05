@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="stack-md">
+  {% include 'partials/_notifications_tabs.html' %}
+
+  <section class="card" aria-labelledby="notification-centre-title">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title" id="notification-centre-title">Notification Centre</h2>
+        <p class="card-subtitle">Stay on top of chat activity, event &amp; shift changes, signup decisions, announcement alerts, and account security.</p>
+      </div>
+      <div class="table-actions">
+        {% include 'partials/live_status.html' %}
+        {% if user.has_volunteer_verification_clearance %}
+          <form method="post" action="{% url 'core:notification_mark_all_read' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn btn-secondary btn-sm" data-mark-all-btn {% if not unread_total_count %}disabled{% endif %}>
+              Mark All Read (<span data-centre-unread-count>{{ unread_total_count }}</span>)
+            </button>
+          </form>
+        {% else %}
+          <span class="card-subtitle" data-mark-all-requires-verification>
+            Verify your email to mark all notifications as read.
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <form class="filter-bar" method="get" data-live-filter-form data-live-endpoint="{{ live_poll_url }}?view=centre">
+      <nav class="filter-tabs" aria-label="Notification categories">
+        {% for key, label in category_choices %}
+          <a
+            href="?category={{ key }}&status={{ status_filter }}"
+            class="filter-tab {% if category_filter == key %}is-active{% endif %}"
+            data-category-tab="{{ key }}"
+          >{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <select name="status" class="form-input" aria-label="Read status filter">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All notifications</option>
+        <option value="unread" {% if status_filter == 'unread' %}selected{% endif %}>Unread only</option>
+      </select>
+      <input type="hidden" name="category" value="{{ category_filter }}">
+      <button type="submit" class="btn btn-secondary" data-filter-submit>Apply</button>
+    </form>
+
+    <div
+      id="live-results-container"
+      data-live-poll-url="{{ live_poll_url }}?view=centre"
+      data-poll-interval="5000"
+    >
+      {% include 'core/partials/_notification_centre_results.html' %}
+    </div>
+  </section>
+</div>
+{% endblock %}

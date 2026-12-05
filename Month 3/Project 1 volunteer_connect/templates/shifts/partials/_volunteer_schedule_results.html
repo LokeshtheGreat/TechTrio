@@ -1,0 +1,189 @@
+<div class="stack-md">
+  {% include 'shifts/partials/_volunteer_notifications_card.html' with notif_next='schedule' card_id='volunteer-notifications-card' %}
+
+  <section class="card">
+    {% if signups %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Shift</th>
+              <th>Event &amp; Zone</th>
+              <th>Window (IST)</th>
+              <th>Status</th>
+              <th>Details / Reason</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in signups %}
+              <tr>
+                <td>
+                  {% if s.is_discoverable %}
+                    <a href="{% url 'shifts:volunteer_shift_detail' s.shift_id %}"><strong>{{ s.shift.title }}</strong></a>
+                  {% else %}
+                    <strong>{{ s.shift.title }}</strong>
+                  {% endif %}
+                  <div class="form-help">Applied {{ s.created_at|date:"Y-m-d H:i" }} IST</div>
+                </td>
+                <td>
+                  <div>{{ s.shift.event.title }}</div>
+                  <div class="form-help">{{ s.shift.zone.name }}</div>
+                </td>
+                <td>{{ s.shift.start_time|shift_window:s.shift.end_time }}</td>
+                <td>
+                  <span class="badge badge-{{ s.status|lower }}">{{ s.get_status_display }}</span>
+                  {% if s.status == 'CONFIRMED' and s.attendance %}
+                    <div style="margin-top: 0.25rem;">
+                      <span class="badge badge-{{ s.attendance.status|lower }}">Attendance: {{ s.attendance.get_status_display }}</span>
+                    </div>
+                  {% endif %}
+                  {% if s.status == 'CANCELLED' and s.cancellation_summary %}
+                    <div class="form-help">{{ s.cancellation_summary }}</div>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if s.status == 'REJECTED' %}
+                    <div>{{ s.rejection_reason|default:"No reason provided" }}</div>
+                    {% if s.reviewed_at %}
+                      <div class="form-help">Declined {{ s.reviewed_at|date:"Y-m-d H:i" }} IST</div>
+                    {% endif %}
+                  {% elif s.status == 'CANCELLED' %}
+                    <div>{{ s.cancellation_reason|default:"No reason provided" }}</div>
+                    {% if s.cancelled_at %}
+                      <div class="form-help">Cancelled {{ s.cancelled_at|date:"Y-m-d H:i" }} IST</div>
+                    {% endif %}
+                  {% else %}
+                    {{ s.notes|truncatechars:60|default:"—" }}
+                  {% endif %}
+                </td>
+                <td class="table-actions">
+                  {% if s.status == 'PENDING' %}
+                    {% if s.can_withdraw %}
+                      <form method="post" action="{% url 'shifts:volunteer_signup_withdraw' s.id %}" data-confirm="Withdraw your pending application for {{ s.shift.title }}?" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm">Withdraw</button>
+                      </form>
+                    {% endif %}
+                  {% elif s.status == 'CONFIRMED' %}
+                    <a href="{% url 'chat:shift_chat' s.shift_id %}" class="btn btn-primary btn-sm" data-testid="schedule-shift-chat-link-{{ s.shift_id }}">
+                      Shift Chat
+                      {% if s.shift_unread_chat_count %}
+                        <span class="nav-count-badge">{{ s.shift_unread_chat_count }}</span>
+                      {% endif %}
+                    </a>
+                    <a href="{% url 'chat:event_chat' s.shift.event_id %}" class="btn btn-secondary btn-sm" data-testid="schedule-event-chat-link-{{ s.shift.event_id }}">
+                      Event Chat
+                      {% if s.event_unread_chat_count %}
+                        <span class="nav-count-badge">{{ s.event_unread_chat_count }}</span>
+                      {% endif %}
+                    </a>
+                    {% if s.can_cancel %}
+                      <form method="post" action="{% url 'shifts:volunteer_signup_cancel' s.id %}" data-confirm="Cancel your confirmed signup for {{ s.shift.title }}?" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm">Cancel Signup</button>
+                      </form>
+                    {% else %}
+                      <button type="button" class="btn btn-secondary btn-sm" disabled>Cancel Signup</button>
+                      <span class="form-help">
+                        {% if s.has_started %}Cannot cancel after shift has started{% else %}Attendance recorded{% endif %}
+                      </span>
+                    {% endif %}
+                  {% else %}
+                    {% if s.can_reapply %}
+                      <form method="post" action="{% url 'shifts:volunteer_signup_create' s.shift_id %}" data-confirm="Apply again for {{ s.shift.title }}?" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary btn-sm">Apply Again</button>
+                      </form>
+                    {% elif s.reapply_block_reason %}
+                      <span class="form-help">{{ s.reapply_block_reason }}</span>
+                    {% else %}
+                      <span class="form-help">&mdash;</span>
+                    {% endif %}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p><strong>No shift registrations found.</strong></p>
+        <p class="card-subtitle">Explore open published shifts to submit your first volunteer request.</p>
+        <a href="{% url 'shifts:volunteer_shift_list' %}" class="btn btn-primary btn-sm">Find Shifts</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Complete Application History</h3>
+        <p class="card-subtitle">Chronological record of every application attempt across all shifts, including prior rejections and cancellations.</p>
+      </div>
+    </div>
+
+    {% if history_signups %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Shift</th>
+              <th>Event &amp; Zone</th>
+              <th>Applied On (IST)</th>
+              <th>Status</th>
+              <th>Decision / Cancellation Date (IST)</th>
+              <th>Reason &amp; Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for h in history_signups %}
+              <tr>
+                <td>
+                  {% if h.is_discoverable %}
+                    <a href="{% url 'shifts:volunteer_shift_detail' h.shift_id %}"><strong>{{ h.shift.title }}</strong></a>
+                  {% else %}
+                    <strong>{{ h.shift.title }}</strong>
+                  {% endif %}
+                </td>
+                <td>
+                  <div>{{ h.shift.event.title }}</div>
+                  <div class="form-help">{{ h.shift.zone.name }}</div>
+                </td>
+                <td>{{ h.created_at|date:"Y-m-d H:i" }}</td>
+                <td><span class="badge badge-{{ h.status|lower }}">{{ h.get_status_display }}</span></td>
+                <td>
+                  {% if h.status == 'CANCELLED' and h.cancelled_at %}
+                    {{ h.cancelled_at|date:"Y-m-d H:i" }}
+                  {% elif h.reviewed_at %}
+                    {{ h.reviewed_at|date:"Y-m-d H:i" }}
+                  {% else %}
+                    &mdash;
+                  {% endif %}
+                </td>
+                <td>
+                  {% if h.status == 'REJECTED' %}
+                    <div><strong>Declined:</strong> {{ h.rejection_reason|default:"No reason provided" }}</div>
+                  {% elif h.status == 'CANCELLED' %}
+                    <div><strong>{{ h.cancellation_summary }}</strong></div>
+                    <div class="form-help">{{ h.cancellation_reason|default:"No reason provided" }}</div>
+                  {% elif h.status == 'CONFIRMED' %}
+                    <span>Approved placement</span>
+                    <div style="margin-top: 0.25rem;" class="table-actions">
+                      <a href="{% url 'chat:event_chat' h.shift.event_id %}" class="btn btn-secondary btn-sm" data-testid="history-event-chat-link-{{ h.shift.event_id }}">Event Chat</a>
+                    </div>
+                  {% else %}
+                    <span>Pending Zone Lead decision</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="card-subtitle">No application history yet.</p>
+    {% endif %}
+  </section>
+</div>

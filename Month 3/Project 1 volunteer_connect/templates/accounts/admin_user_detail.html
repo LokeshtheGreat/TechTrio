@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ target_user.display_username }}</h2>
+          <p class="card-subtitle">{% if target_user.is_deleted %}Anonymized Account{% else %}{{ target_user.email }}{% endif %}</p>
+        </div>
+        <div class="table-actions">
+          <a href="{% url 'accounts:admin_user_list' %}" class="btn btn-secondary btn-sm">Back to Users</a>
+          {% if can_change_role %}
+            <a href="{% url 'accounts:admin_user_change_role' target_user.id %}" class="btn btn-primary btn-sm">Change Role</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">Role</span>
+          <span class="detail-value">{{ target_user.get_role_display }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Account Status</span>
+          <span class="detail-value">
+            {% if target_user.is_deleted %}
+              Deleted{% if target_user.deleted_at %} ({{ target_user.deleted_at|date:"Y-m-d H:i" }} IST){% endif %}
+            {% elif target_user.is_active %}
+              Active
+            {% else %}
+              Inactive
+            {% endif %}
+          </span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Email Verification</span>
+          <span class="detail-value" data-testid="admin-user-verification-status">{{ target_user.verification_status_label }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Full Name</span>
+          <span class="detail-value">{% if target_user.is_deleted %}&mdash;{% else %}{{ target_user.get_full_name|default:"—" }}{% endif %}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Date Joined</span>
+          <span class="detail-value">{{ target_user.date_joined|date:"Y-m-d H:i" }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Phone</span>
+          <span class="detail-value">{% if target_user.is_deleted %}&mdash;{% else %}{{ target_user.phone|default:"—" }}{% endif %}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Assigned Zone</span>
+          <span class="detail-value">
+            {% if assigned_zone %}
+              <a href="{% url 'events:zone_detail' assigned_zone.event_id assigned_zone.id %}">{{ assigned_zone.name }} ({{ assigned_zone.event.title }})</a>
+            {% else %}
+              None
+            {% endif %}
+          </span>
+        </div>
+      </div>
+
+      {% if target_user.skills_bio %}
+        <div style="margin-top: 1rem;">
+          <span class="detail-label">Skills / Bio</span>
+          <p style="margin: 0.35rem 0 0;">{{ target_user.skills_bio }}</p>
+        </div>
+      {% endif %}
+
+      {% if target_user.id == user.id %}
+        <div class="alert alert-info" style="margin-top: 1.25rem;">
+          <span>You cannot change your own role.</span>
+        </div>
+      {% elif not target_user.is_active %}
+        <div class="alert alert-warning" style="margin-top: 1.25rem;">
+          <span>This account is inactive, so its role can't be changed.</span>
+        </div>
+      {% elif assigned_zone %}
+        <div class="alert alert-warning" style="margin-top: 1.25rem;">
+          <span>
+            This user is currently assigned as Zone Lead for <strong>{{ assigned_zone.name }}</strong>.
+            <a href="{% url 'events:zone_assign_lead' assigned_zone.id %}">Remove their Zone Lead assignment</a> before changing their role.
+          </span>
+        </div>
+      {% endif %}
+    </section>
+
+    {% if performance_profile %}
+      {% include 'shifts/partials/_volunteer_performance_card.html' with profile=performance_profile subject_user=target_user card_title="Volunteer Performance Profile" card_testid="admin-volunteer-performance-card" %}
+    {% endif %}
+  </div>
+{% endblock %}

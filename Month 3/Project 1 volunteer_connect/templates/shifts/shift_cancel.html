@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="card" style="max-width: 640px;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Confirm Shift Cancellation</h2>
+        <p class="card-subtitle">Shift: <strong>{{ shift.title }}</strong> &middot; {{ shift.event.title }} / {{ shift.zone.name }}</p>
+      </div>
+      <a href="{% url 'shifts:shift_detail' shift.id %}" class="btn btn-secondary btn-sm">Back</a>
+    </div>
+
+    <div class="alert alert-warning" style="margin-bottom: 1rem;">
+      <span>Cancelling a shift cannot be undone. A mandatory reason is required and will be preserved in the audit log.</span>
+    </div>
+    {% if has_attendance %}
+      <div class="alert alert-error" style="margin-bottom: 1rem;">
+        <span>This shift has recorded attendance and cannot be cancelled.</span>
+      </div>
+    {% endif %}
+
+    <form method="post" class="form-stack" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <ul class="form-errors">
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label" for="{{ form.cancellation_reason.id_for_label }}">{{ form.cancellation_reason.label }}</label>
+        {{ form.cancellation_reason }}
+        {% if form.cancellation_reason.errors %}
+          <ul class="form-errors">
+            {% for error in form.cancellation_reason.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <div class="table-actions">
+        <button type="submit" class="btn btn-danger">Confirm Cancel Shift</button>
+        <a href="{% url 'shifts:shift_detail' shift.id %}" class="btn btn-secondary">Keep Shift</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

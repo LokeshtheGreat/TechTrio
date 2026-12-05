@@ -1,0 +1,27 @@
+{% if user.is_authenticated %}
+  {% if user.role == 'ADMIN' %}
+    {% url 'events:admin_announcement_list' as section_announcements_url %}
+  {% elif user.role == 'ORGANIZER' %}
+    {% url 'events:organizer_announcement_list' as section_announcements_url %}
+  {% elif user.role == 'ZONE_LEAD' %}
+    {% url 'events:zone_lead_announcements' as section_announcements_url %}
+  {% else %}
+    {% url 'events:volunteer_announcements' as section_announcements_url %}
+  {% endif %}
+  <nav
+    class="section-tabs"
+    aria-label="Notifications and Announcements"
+    data-notification-section-tabs
+  >
+    <a
+      href="{% url 'core:notification_centre' %}"
+      class="section-tab {% if request.resolver_match.url_name == 'notification_centre' %}is-active{% endif %}"
+      {% if request.resolver_match.url_name == 'notification_centre' %}aria-current="page"{% endif %}
+    >My Notifications</a>
+    <a
+      href="{{ section_announcements_url }}"
+      class="section-tab {% if section_announcements_active or request.path == section_announcements_url %}is-active{% endif %}"
+      {% if section_announcements_active or request.path == section_announcements_url %}aria-current="page"{% endif %}
+    >Announcements</a>
+  </nav>
+{% endif %}

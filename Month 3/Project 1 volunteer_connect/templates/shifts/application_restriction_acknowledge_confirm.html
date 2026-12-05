@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <h2 class="card-title">Acknowledge application restriction</h2>
+      <p class="card-subtitle">
+        Volunteer: <strong>{{ volunteer_name }}</strong> &middot;
+        Shift: <strong>{{ shift_name }}</strong>
+      </p>
+      <p style="margin-top: 0.75rem;">
+        Acknowledge that you are aware of the application restriction applied to this
+        volunteer for this shift.
+      </p>
+      <form method="post" action="{{ confirm_url }}" class="stack-sm" style="margin-top: 1rem;">
+        {% csrf_token %}
+        <div class="table-actions">
+          <button type="submit" class="btn btn-primary">Confirm</button>
+          <a href="{{ cancel_url }}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </div>
+{% endblock %}

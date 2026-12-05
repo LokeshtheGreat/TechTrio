@@ -1,0 +1,408 @@
+{% extends 'base.html' %}
+{% load user_attribution %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ shift.title }}</h2>
+          <p class="card-subtitle">
+            Event: <strong>{{ event.title }}</strong> ({{ event.get_status_display }}) &middot;
+            Zone: <strong>{{ assigned_zone.name }}</strong> &middot;
+            Location: <strong>{{ event.location }}</strong>
+          </p>
+        </div>
+        <div class="table-actions">
+          <span class="badge badge-{{ shift.status|lower }}">{{ shift.get_status_display }}</span>
+          {% if shift.status == 'PUBLISHED' %}
+            <span class="badge {{ shift.phase_badge_class }}">{{ shift.operational_phase }}</span>
+          {% endif %}
+          {% if can_access_shift_chat %}
+            <a href="{% url 'chat:shift_chat' shift.id %}" class="btn btn-primary btn-sm" data-testid="shift-chat-link">
+              Shift Chat
+              {% if shift_unread_chat_count %}
+                <span class="nav-count-badge" data-testid="shift-chat-unread-badge">{{ shift_unread_chat_count }}</span>
+              {% endif %}
+            </a>
+          {% endif %}
+          {% if can_access_event_chat %}
+            <a href="{% url 'chat:event_chat' event.id %}" class="btn btn-secondary btn-sm" data-testid="event-chat-link">
+              Event Chat
+              {% if event_unread_chat_count %}
+                <span class="nav-count-badge" data-testid="event-chat-unread-badge">{{ event_unread_chat_count }}</span>
+              {% endif %}
+            </a>
+          {% endif %}
+          <a href="{% url 'core:zone_lead_dashboard' %}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">Shift Window (IST)</span>
+          <span class="detail-value">{{ shift.start_time|shift_window:shift.end_time }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Capacity</span>
+          <span class="detail-value">{{ shift.capacity }} volunteer{{ shift.capacity|pluralize }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Confirmed</span>
+          <span class="detail-value">{{ shift.confirmed_count }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Available Vacancies</span>
+          <span class="detail-value">{{ shift.available_vacancies }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Pending Requests</span>
+          <span class="detail-value">{{ shift.pending_count }}</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 1rem;">
+        <div class="detail-label">Shift Description &amp; Responsibilities</div>
+        <p style="margin-top: 0.3rem;">{{ shift.description|default:"No description or responsibilities specified for this shift." }}</p>
+      </div>
+
+      {% if shift.status == 'CANCELLED' %}
+        <div class="alert alert-warning" style="margin-top: 1rem;">
+          <div>
+            <strong>Shift Cancelled</strong>
+            {% if shift.cancelled_at %} on {{ shift.cancelled_at|date:"Y-m-d H:i" }} IST{% endif %}
+            {% if shift.cancelled_by %} by {{ shift.cancelled_by.display_username }}{% endif %}.
+            Reason: {{ shift.cancellation_reason }}
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Shift Tasks Panel (P0) -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Shift Tasks</h3>
+          <p class="card-subtitle">
+            {{ verified_tasks_count }} / {{ total_tasks_count }} verified &middot;
+            {{ incomplete_required_tasks|length }} required task{{ incomplete_required_tasks|length|pluralize }} unverified/unassigned
+          </p>
+        </div>
+        {% if shift.status == 'PUBLISHED' %}
+          <a href="{% url 'shifts:zone_lead_task_create' shift.id %}" class="btn btn-primary btn-sm">+ Create Task</a>
+        {% endif %}
+      </div>
+
+      {% if shift_tasks %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Type</th>
+                <th>Primary &amp; Collaborators</th>
+                <th>Status &amp; Verification</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for task in shift_tasks %}
+                <tr>
+                  <td>
+                    <a href="{% url 'shifts:zone_lead_task_detail' task.id %}"><strong>{{ task.title }}</strong></a>
+                    {% if task.deadline %}
+                      <div class="card-subtitle" style="margin:0;">Due {{ task.deadline|date:"Y-m-d H:i" }} IST</div>
+                    {% endif %}
+                    {% if task.needs_reassignment %}
+                      <div><span class="badge badge-rejected">Reassignment Required</span></div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if task.is_required %}
+                      <span class="badge badge-pending">Required</span>
+                    {% else %}
+                      <span class="badge badge-draft">Optional</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div>
+                      <strong>Primary:</strong>
+                      {% if task.primary_assignee %}{{ task.primary_assignee|attribution_handle }}{% else %}<em>Unassigned</em>{% endif %}
+                    </div>
+                    {% if task.collaborators_list %}
+                      <div class="card-subtitle" style="margin:0;">
+                        Collaborators: {% for c in task.collaborators_list %}{{ c|attribution_handle }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                      </div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span class="badge badge-{{ task.status|lower }}">{{ task.get_status_display }}</span>
+                    {% if task.status == 'VERIFIED' %}
+                      <div class="card-subtitle" style="margin:0;">{{ task.get_verification_method_display }}</div>
+                    {% endif %}
+                  </td>
+                  <td class="table-actions">
+                    <a href="{% url 'shifts:zone_lead_task_detail' task.id %}" class="btn btn-secondary btn-sm">Details</a>
+                    {% if task.status != 'VERIFIED' or task.needs_reassignment %}
+                      <a href="{% url 'shifts:zone_lead_task_edit' task.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                    {% endif %}
+                    {% if task.can_direct_verify %}
+                      <form method="post" action="{% url 'shifts:zone_lead_task_verify_direct' task.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="shift_detail">
+                        <button type="submit" class="btn btn-primary btn-sm">Verify Directly</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="card-subtitle">No tasks created for this shift yet.</p>
+      {% endif %}
+    </section>
+
+    <!-- Shift Completion Report Panel (P0) -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Shift Completion Report</h3>
+          <p class="card-subtitle">Submit final work outcome independently of schedule time (immutable snapshots preserved per submission).</p>
+        </div>
+        {% if completion_report %}
+          <div class="table-actions">
+            <span class="badge badge-{{ completion_report.outcome|lower }}">{{ completion_report.get_outcome_display }}</span>
+            <span class="badge badge-{{ completion_report.review_status|lower }}">{{ completion_report.get_review_status_display }}</span>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if not can_submit_completed_report %}
+        <div class="alert alert-info" style="margin-bottom: 1rem;">
+          <span>
+            <strong>Required tasks incomplete:</strong>
+            {% for t in incomplete_required_tasks %}{{ t.title }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+            "Completed" outcome is blocked until all required tasks are assigned and verified.
+          </span>
+        </div>
+      {% endif %}
+
+      {% if incomplete_optional_tasks %}
+        <p class="card-subtitle" style="margin-bottom: 0.75rem;">
+          <strong>Incomplete optional tasks to document:</strong>
+          {% for t in incomplete_optional_tasks %}{{ t.title }} ({{ t.get_status_display }}){% if not forloop.last %}, {% endif %}{% endfor %}
+        </p>
+      {% endif %}
+
+      {% if can_submit_or_revise_report %}
+        <form method="post" action="{% url 'shifts:zone_lead_report_submit' shift.id %}" class="stack-sm">
+          {% csrf_token %}
+          <div>
+            <label for="{{ report_form.outcome.id_for_label }}" class="form-label">{{ report_form.outcome.label }}</label>
+            {{ report_form.outcome }}
+          </div>
+          <div>
+            <label for="{{ report_form.summary_remarks.id_for_label }}" class="form-label">{{ report_form.summary_remarks.label }}</label>
+            {{ report_form.summary_remarks }}
+          </div>
+          <div>
+            <label for="{{ report_form.optional_tasks_notes.id_for_label }}" class="form-label">{{ report_form.optional_tasks_notes.label }}</label>
+            {{ report_form.optional_tasks_notes }}
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">
+              {% if completion_report %}Submit Revised Report{% else %}Submit Completion Report{% endif %}
+            </button>
+          </div>
+        </form>
+      {% endif %}
+
+      {% if report_revisions %}
+        <div class="stack-sm" style="margin-top: 1rem;">
+          <div class="detail-label">Submitted Report Snapshot History</div>
+          {% for rev in report_revisions %}
+            <div class="notif-item">
+              <div class="stack-sm" style="width:100%;">
+                <div class="table-actions">
+                  <strong>Version v{{ rev.version_number }}</strong>
+                  <span class="badge badge-{{ rev.outcome|lower }}">{{ rev.get_outcome_display }}</span>
+                  <span class="card-subtitle" style="margin:0;">Submitted by {{ rev.submitted_by.display_handle }} on {{ rev.submitted_at|date:"Y-m-d H:i" }} IST</span>
+                </div>
+                {% if rev.summary_remarks %}<p style="margin:0.2rem 0;"><strong>Explanation:</strong> {{ rev.summary_remarks }}</p>{% endif %}
+                {% if rev.optional_tasks_notes %}<p style="margin:0.2rem 0;"><strong>Optional Tasks Notes:</strong> {{ rev.optional_tasks_notes }}</p>{% endif %}
+                {% for review in rev.reviews.all %}
+                  <div class="alert {% if review.decision == 'ACKNOWLEDGED' %}alert-success{% else %}alert-warning{% endif %}" style="margin-top:0.4rem;">
+                    <span>
+                      <strong>Organizer Review ({{ review.get_decision_display }})</strong> by {{ review.reviewed_by.display_handle }} on {{ review.reviewed_at|date:"Y-m-d H:i" }} IST
+                      {% if review.review_notes %}: {{ review.review_notes }}{% endif %}
+                    </span>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Pending Signup Requests for This Shift</h3>
+          <p class="card-subtitle">
+            Confirmed: {{ shift.confirmed_count }} / {{ shift.capacity }} &middot;
+            Pending: {{ shift.pending_count }}
+          </p>
+        </div>
+        <a href="{% url 'shifts:zone_lead_request_list' %}?shift={{ shift.id }}" class="btn btn-secondary btn-sm">Open in Requests Queue</a>
+      </div>
+
+      {% if pending_signups %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Volunteer</th>
+                <th>Requested At</th>
+                <th>Notes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for signup in pending_signups %}
+                <tr>
+                  <td>
+                    <strong>{{ signup.volunteer|attribution }}</strong>
+                    {% if not signup.volunteer.is_deleted %}<div class="card-subtitle" style="margin:0;">{{ signup.volunteer|attribution_handle }}</div>{% endif %}
+                    {% if signup.performance_profile %}
+                      <div class="form-help">
+                        Zone history &mdash; Attended: {{ signup.performance_profile.verified_shifts_attended }}
+                        &middot; Rate: {{ signup.performance_profile.attendance_rate_display }}
+                        &middot; Tasks: {{ signup.performance_profile.verified_tasks_total }}
+                      </div>
+                    {% endif %}
+                  </td>
+                  <td>{{ signup.created_at|date:"Y-m-d H:i" }} IST</td>
+                  <td>{{ signup.notes|default:"—" }}</td>
+                  <td>
+                    <a href="{% url 'shifts:zone_lead_signup_detail' signup.id %}" class="btn btn-primary btn-sm">Review Request</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="card-subtitle">No actionable pending signup requests for this shift.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Confirmed Volunteers &amp; Attendance</h3>
+          <p class="card-subtitle">{{ shift.attendance_count }} / {{ shift.confirmed_count }} confirmed volunteers have attendance recorded.</p>
+        </div>
+        <a href="{% url 'shifts:zone_lead_attendance_list' %}?shift={{ shift.id }}" class="btn btn-secondary btn-sm">Open in Full Roster</a>
+      </div>
+
+      {% if confirmed_signups %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Volunteer</th>
+                <th>Signup Status</th>
+                <th>Attendance</th>
+                <th>Record Attendance</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for signup in confirmed_signups %}
+                <tr>
+                  <td>
+                    <strong>{{ signup.volunteer|attribution }}</strong>
+                    {% if not signup.volunteer.is_deleted %}<div class="card-subtitle" style="margin:0;">{{ signup.volunteer|attribution_handle }}{% if signup.volunteer.display_email %} &middot; {{ signup.volunteer.display_email }}{% endif %}</div>{% endif %}
+                    {% if signup.performance_profile %}
+                      <div class="form-help">
+                        Zone history &mdash; Attended: {{ signup.performance_profile.verified_shifts_attended }}
+                        &middot; Rate: {{ signup.performance_profile.attendance_rate_display }}
+                        &middot; Tasks: {{ signup.performance_profile.verified_tasks_total }}
+                        &middot; Scheduled Hours: {{ signup.performance_profile.scheduled_participation_hours_display }}
+                      </div>
+                    {% endif %}
+                  </td>
+                  <td><span class="badge badge-confirmed">{{ signup.get_status_display }}</span></td>
+                  <td>
+                    {% if signup.attendance %}
+                      <span class="badge badge-{{ signup.attendance.status|lower }}">{{ signup.attendance.get_status_display }}</span>
+                      <div class="card-subtitle" style="margin:0;">
+                        By {{ signup.attendance.recorded_by.display_username }} &middot; {{ signup.attendance.recorded_at|date:"Y-m-d H:i" }} IST
+                      </div>
+                      {% if signup.attendance.remarks %}
+                        <div class="card-subtitle" style="margin:0;">{{ signup.attendance.remarks }}</div>
+                      {% endif %}
+                    {% else %}
+                      <span class="badge badge-draft">Not Recorded</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if signup.attendance %}
+                      <span class="card-subtitle">Locked (1:1 Recorded)</span>
+                    {% else %}
+                      <form method="post" action="{% url 'shifts:zone_lead_attendance_record' signup.id %}" class="table-actions">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="shift_detail">
+                        <select name="status" class="form-input" style="min-width:115px; width:auto;" aria-label="Attendance status for {{ signup.volunteer|attribution }}">
+                          {% for code, label in attendance_choices %}
+                            <option value="{{ code }}">{{ label }}</option>
+                          {% endfor %}
+                        </select>
+                        <input type="text" name="remarks" class="form-input" style="min-width:130px; width:auto;" placeholder="Remarks (optional)" aria-label="Attendance remarks">
+                        <button type="submit" class="btn btn-primary btn-sm">Record</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="card-subtitle">No confirmed volunteers assigned to this shift.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h3 class="card-title">Shift Update History</h3>
+      {% if shift_history %}
+        <div class="table-wrap" style="margin-top: 0.75rem;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Timestamp (IST)</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Reason / Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for entry in shift_history %}
+                <tr>
+                  <td>{{ entry.timestamp|date:"Y-m-d H:i:s" }} IST</td>
+                  <td>{{ entry.display_actor|default:"system" }} ({{ entry.actor_role_snapshot }})</td>
+                  <td>{{ entry.action }}</td>
+                  <td>{{ entry.display_reason|default:entry.display_details|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="card-subtitle">No shift update logs recorded.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

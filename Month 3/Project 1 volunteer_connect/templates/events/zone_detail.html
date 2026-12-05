@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="stack-md">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ zone.name }}</h2>
+          <p class="card-subtitle">Event: <a href="{% url 'events:event_detail' event.id %}">{{ event.title }}</a></p>
+        </div>
+        <div class="table-actions">
+          {% if not can_manage %}
+            <span class="status-chip">Read-Only View</span>
+          {% endif %}
+          {% if can_manage %}
+            <a href="{% url 'events:zone_edit' event.id zone.id %}" class="btn btn-secondary btn-sm">Edit Zone</a>
+            <a href="{% url 'events:zone_assign_lead' zone.id %}" class="btn btn-primary btn-sm">Assign / Change Zone Lead</a>
+            <a href="{% url 'shifts:shift_create' event.id %}?zone={{ zone.id }}" class="btn btn-primary btn-sm">+ Create Shift</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">Assigned Zone Lead</span>
+          <span class="detail-value">
+            {% if zone.zone_lead %}
+              {{ zone.zone_lead.display_username }}{% if not zone.zone_lead.is_deleted %} ({{ zone.zone_lead.email }}){% endif %}
+            {% else %}
+              Unassigned
+            {% endif %}
+          </span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Event Organizer</span>
+          <span class="detail-value">{{ event.organizer.display_username }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Created By</span>
+          <span class="detail-value">{{ zone.created_by.display_username }}</span>
+        </div>
+      </div>
+
+      {% if zone.description %}
+        <p style="margin-top: 1rem;">{{ zone.description }}</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Shifts in {{ zone.name }}</h3>
+          <p class="card-subtitle">All shifts scheduled inside this zone.</p>
+        </div>
+        {% if can_manage %}
+          <a href="{% url 'shifts:shift_create' event.id %}?zone={{ zone.id }}" class="btn btn-primary btn-sm">+ Add Shift</a>
+        {% endif %}
+      </div>
+
+      {% if shifts %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Shift</th>
+                <th>Window (IST)</th>
+                <th>Capacity</th>
+                <th>Status</th>
+                {% if can_manage %}<th>Actions</th>{% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for shift in shifts %}
+                <tr>
+                  <td>
+                    {% if can_manage %}
+                      <a href="{% url 'shifts:shift_detail' shift.id %}"><strong>{{ shift.title }}</strong></a>
+                    {% else %}
+                      <strong>{{ shift.title }}</strong>
+                    {% endif %}
+                  </td>
+                  <td>{{ shift.start_time|shift_window:shift.end_time }}</td>
+                  <td>{{ shift.capacity }}</td>
+                  <td><span class="badge badge-{{ shift.status|lower }}">{{ shift.get_status_display }}</span></td>
+                  {% if can_manage %}
+                    <td class="table-actions">
+                      <a href="{% url 'shifts:shift_detail' shift.id %}" class="btn btn-secondary btn-sm">View</a>
+                      {% if shift.status != 'CANCELLED' %}
+                        <a href="{% url 'shifts:shift_edit' shift.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                      {% endif %}
+                    </td>
+                  {% endif %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p><strong>No shifts scheduled in this zone yet.</strong></p>
+          {% if can_manage %}
+            <a href="{% url 'shifts:shift_create' event.id %}?zone={{ zone.id }}" class="btn btn-primary btn-sm">Create Shift</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}
