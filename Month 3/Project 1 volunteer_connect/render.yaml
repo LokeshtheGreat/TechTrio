@@ -63,7 +63,7 @@ services:
         value: "True"
       # Transactional email (email verification, password reset, 2FA OTP).
       - key: EMAIL_BACKEND
-        value: django.core.mail.backends.smtp.EmailBackend
+ 	value: config.email_backends.BrevoEmailBackend
       - key: EMAIL_HOST
         sync: false
       - key: EMAIL_PORT

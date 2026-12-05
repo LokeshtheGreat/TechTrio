@@ -201,6 +201,14 @@ DEFAULT_FROM_EMAIL = os.environ.get(
 ).strip()
 SERVER_EMAIL = os.environ.get('SERVER_EMAIL', DEFAULT_FROM_EMAIL).strip()
 
+# Brevo transactional email HTTPS API (used by config.email_backends.BrevoEmailBackend).
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip()
+BREVO_API_URL = os.environ.get(
+    'BREVO_API_URL',
+    'https://api.brevo.com/v3/smtp/email',
+).strip()
+BREVO_TIMEOUT_SECONDS = int(os.environ.get('BREVO_TIMEOUT_SECONDS', str(EMAIL_TIMEOUT)))
+
 EMAIL_VERIFICATION_TOKEN_TTL_SECONDS = int(
     os.environ.get('EMAIL_VERIFICATION_TOKEN_TTL_SECONDS', '86400')
 )
