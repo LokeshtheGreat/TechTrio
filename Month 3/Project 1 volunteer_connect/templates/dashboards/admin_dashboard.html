@@ -2,97 +2,330 @@
 
 {% block content %}
   <div class="stack-md">
-    <section class="card">
+    <!-- 1. Admin Command Header -->
+    <section class="card" data-testid="admin-command-header">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Admin Governance Workspace</h2>
-          <p class="card-subtitle">Manage events, zones, Zone Lead assignments, shifts, and emergency signup overrides.</p>
+          <h2 class="card-title">Admin Governance Command Centre</h2>
+          <p class="card-subtitle">
+            Platform-wide oversight across active users, zone assignments, approval queues, and audit activity.
+          </p>
         </div>
-        <span class="status-chip status-chip-teal">Role: Admin</span>
+        <div class="table-actions">
+          <span class="status-chip status-chip-teal">Role: Admin</span>
+          <a href="{% url 'events:admin_announcement_list' %}" class="btn btn-secondary btn-sm">
+            Manage Announcements
+          </a>
+          <a href="{% url 'audit:admin_audit_log_list' %}" class="btn btn-secondary btn-sm">
+            Audit History
+          </a>
+        </div>
       </div>
-      <p>
-        Signed in as <strong>{{ user.username }}</strong>.
-        Currently monitoring <strong>{{ pending_requests_count }}</strong> pending signup request(s)
-        {% if unassigned_pending_count %}
-          (<strong>{{ unassigned_pending_count }}</strong> in zones without an assigned Zone Lead).
-        {% else %}
-          across all active events and zones.
+      <p class="card-subtitle">
+        Signed in as <strong>{{ user.username }}</strong>
+        {% if global_unread_notifications_count %}
+          &middot; <a href="{% url 'core:notification_centre' %}">{{ global_unread_notifications_count }} unread alert{{ global_unread_notifications_count|pluralize }}</a>
         {% endif %}
       </p>
     </section>
 
-    <div class="grid-3">
-      <section class="card">
-        <h3 class="card-title">Pending Signup Requests</h3>
+    <!-- 2. Priority Actions -->
+    <div class="grid-4" data-testid="admin-priority-actions">
+      <section class="card stat-card" data-metric="pending-deletions">
+        <div class="detail-label">Pending Deletions</div>
+        <div class="stat-value">{{ pending_deletion_requests_count }}</div>
         <p class="card-subtitle">
-          <strong>{{ pending_requests_count }}</strong> pending globally &middot;
-          <strong>{{ unassigned_pending_count }}</strong> unassigned zone(s).
+          {% if pending_deletion_requests_count %}
+            Account deletion request{{ pending_deletion_requests_count|pluralize }} awaiting decision
+          {% else %}
+            Deletion queue is clear
+          {% endif %}
         </p>
-        <div style="margin-top: 1rem;">
-          <a href="{% url 'shifts:admin_pending_requests' %}" class="btn btn-primary btn-sm">Review Pending Requests</a>
+        <div class="table-actions">
+          <a href="{% url 'accounts:admin_deletion_request_list' %}" class="btn btn-primary btn-sm">
+            Review Queue
+          </a>
         </div>
       </section>
-      <section class="card">
-        <h3 class="card-title">User &amp; Role Management</h3>
-        <p class="card-subtitle">Search {{ active_users_count }} active users and manage roles cleanly.</p>
-        <div style="margin-top: 1rem;">
-          <a href="{% url 'accounts:admin_user_list' %}" class="btn btn-primary btn-sm">Manage Users</a>
-        </div>
-      </section>
-      <section class="card">
-        <h3 class="card-title">Zone Lead Assignment</h3>
-        <p class="card-subtitle">Keep Zone Lead assignments up to date across event zones.</p>
-        <div style="margin-top: 1rem;">
-          <a href="{% url 'events:admin_zone_lead_list' %}" class="btn btn-primary btn-sm">Manage Zone Leads</a>
-        </div>
-      </section>
-      <section class="card">
-        <h3 class="card-title">Events &amp; Zones</h3>
-        <p class="card-subtitle">Inspect and manage {{ total_events_count }} platform events and event zones.</p>
-        <div style="margin-top: 1rem;">
-          <a href="{% url 'events:event_list' %}" class="btn btn-primary btn-sm">Open Events</a>
-        </div>
-      </section>
-      <section class="card">
-        <h3 class="card-title">Shift Management</h3>
-        <p class="card-subtitle">View, publish, or cancel shifts across all events.</p>
-        <div style="margin-top: 1rem;">
-          <a href="{% url 'shifts:shift_list' %}" class="btn btn-primary btn-sm">Open Shifts</a>
-        </div>
-      </section>
-      <section class="card">
-        <h3 class="card-title">Platform &amp; Event Announcements</h3>
-        <p class="card-subtitle">Broadcast platform-wide or event-specific notices and deactivate stale alerts.</p>
-        <div style="margin-top: 1rem;">
-          <a href="{% url 'events:admin_announcement_list' %}" class="btn btn-primary btn-sm">Manage Announcements</a>
-        </div>
-      </section>
-      <section class="card">
-        <h3 class="card-title">Account Deletion Requests</h3>
+
+      <section class="card stat-card" data-metric="unassigned-signups">
+        <div class="detail-label">Unassigned Signups</div>
+        <div class="stat-value">{{ unassigned_pending_count }}</div>
         <p class="card-subtitle">
-          Review account deletion requests from non-Admin users. Approval anonymizes the account through the standard deletion service.
+          {% if unassigned_pending_count %}
+            Published shift request{{ unassigned_pending_count|pluralize }} without a Zone Lead
+          {% else %}
+            No unassigned published shift requests
+          {% endif %}
         </p>
-        <div style="margin: 1rem 0;">
-          <span class="badge {% if pending_deletion_requests_count %}badge-pending{% else %}badge-completed{% endif %}" data-testid="admin-pending-deletion-requests">
-            {{ pending_deletion_requests_count }} awaiting review
-          </span>
-        </div>
-        <a href="{% url 'accounts:admin_deletion_request_list' %}" class="btn btn-primary btn-sm">Open Deletion Queue</a>
-      </section>
-      <section class="card">
-        <h3 class="card-title">Platform Audit History</h3>
-        <p class="card-subtitle">Inspect the immutable platform-wide AuditLog trail with actor, action, result, and date filters.</p>
-        <div style="margin-top: 1rem;">
-          <a href="{% url 'audit:admin_audit_log_list' %}" class="btn btn-primary btn-sm">Open Audit Explorer</a>
+        <div class="table-actions">
+          <a href="{% url 'shifts:admin_pending_requests' %}" class="btn btn-primary btn-sm">
+            Review Signups
+          </a>
         </div>
       </section>
-      <section class="card">
-        <h3 class="card-title">System Management &middot; Data Reset</h3>
-        <p class="card-subtitle">Execute controlled Operational Data Reset or Complete System Reset with password confirmation.</p>
-        <div style="margin-top: 1rem;">
-          <a href="{% url 'core:admin_data_reset' %}" class="btn btn-danger btn-sm">Open Data Reset</a>
+
+      <section class="card stat-card" data-metric="zones-needing-lead">
+        <div class="detail-label">Zones Needing Lead</div>
+        <div class="stat-value">{{ total_unassigned_zones_count }}</div>
+        <p class="card-subtitle">
+          {{ published_unassigned_zones_count }} published &middot; {{ draft_unassigned_zones_count }} draft
+        </p>
+        <div class="table-actions">
+          <a href="{% url 'events:admin_zone_lead_list' %}" class="btn btn-secondary btn-sm">
+            Assign Leads
+          </a>
+        </div>
+      </section>
+
+      <section class="card stat-card" data-metric="all-pending-signups">
+        <div class="detail-label">All Pending Signups</div>
+        <div class="stat-value">{{ pending_requests_count }}</div>
+        <p class="card-subtitle">Total pending volunteer requests across all zones</p>
+        <div class="table-actions">
+          <a href="{% url 'shifts:admin_pending_requests' %}" class="btn btn-secondary btn-sm">
+            Open Backlog
+          </a>
         </div>
       </section>
     </div>
+
+    <!-- 3. Platform Overview -->
+    <div class="grid-2" data-testid="admin-platform-overview">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Users &amp; Account Health</h3>
+            <p class="card-subtitle">Active accounts and verification readiness (deleted accounts excluded).</p>
+          </div>
+          <a href="{% url 'accounts:admin_user_list' %}" class="btn btn-secondary btn-sm">Manage Users</a>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-item" data-metric="active-users">
+            <span class="detail-label">Active Users</span>
+            <span class="detail-value">{{ active_users_count }}</span>
+            <span class="form-help">
+              {{ inactive_users_count }} inactive &middot; {{ deleted_users_count }} deleted
+            </span>
+          </div>
+          <div class="detail-item" data-metric="role-distribution">
+            <span class="detail-label">Active Role Mix</span>
+            <span class="detail-value">
+              {{ volunteer_count }} Vol &middot; {{ zone_lead_count }} Lead
+            </span>
+            <span class="form-help">
+              {{ organizer_count }} Organizer &middot; {{ admin_count }} Admin
+            </span>
+          </div>
+          <div class="detail-item" data-metric="unverified-volunteers">
+            <span class="detail-label">Unverified Volunteers</span>
+            <span class="detail-value">{{ unverified_volunteers_count }}</span>
+            <span class="form-help">Active volunteers awaiting email verification</span>
+          </div>
+          <div class="detail-item" data-metric="two-factor-enabled">
+            <span class="detail-label">2FA Enabled</span>
+            <span class="detail-value">{{ two_factor_enabled_count }}</span>
+            <span class="form-help">Active accounts protected with Email OTP</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Events, Shifts &amp; Reporting</h3>
+            <p class="card-subtitle">Live event inventory, shift coverage, and completion report backlog.</p>
+          </div>
+          <a href="{% url 'events:event_list' %}" class="btn btn-secondary btn-sm">View Events</a>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-item" data-metric="event-status">
+            <span class="detail-label">Published Events</span>
+            <span class="detail-value">{{ published_events_count }}</span>
+            <span class="form-help">
+              {{ draft_events_count }} draft &middot; {{ completed_events_count }} completed &middot; {{ cancelled_events_count }} cancelled
+            </span>
+          </div>
+          <div class="detail-item" data-metric="shift-status">
+            <span class="detail-label">Live &amp; Upcoming Shifts</span>
+            <span class="detail-value">
+              {{ active_shifts_count }} active &middot; {{ upcoming_shifts_count }} upcoming
+            </span>
+            <span class="form-help">{{ draft_shifts_count }} draft &middot; {{ total_shifts_count }} total shifts</span>
+          </div>
+          <div class="detail-item" data-metric="completion-reports">
+            <span class="detail-label">Completion Reports</span>
+            <span class="detail-value">{{ reports_pending_review_count }} pending review</span>
+            <span class="form-help">{{ reports_revision_requested_count }} revision requested</span>
+          </div>
+          <div class="detail-item" data-metric="active-announcements">
+            <span class="detail-label">Active Announcements</span>
+            <span class="detail-value">{{ active_announcements_count }}</span>
+            <span class="form-help">Platform-wide and event-scoped notices</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4. Administrative Work Queues -->
+    <div class="grid-2" data-testid="admin-work-queues">
+      <section class="card" data-testid="admin-deletion-queue-card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Pending Account Deletions</h3>
+            <p class="card-subtitle">Oldest pending requests shown first (up to 5).</p>
+          </div>
+          <a href="{% url 'accounts:admin_deletion_request_list' %}" class="btn btn-secondary btn-sm">View All</a>
+        </div>
+
+        {% if pending_deletion_queue %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Account</th>
+                  <th>Role</th>
+                  <th>Requested (IST)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for req in pending_deletion_queue %}
+                  <tr>
+                    <td>
+                      <div><strong>{{ req.requester.display_name }}</strong></div>
+                      <div class="form-help">{{ req.requester.display_handle }}</div>
+                    </td>
+                    <td><span class="badge badge-draft">{{ req.requester.get_role_display }}</span></td>
+                    <td>{{ req.requested_at|shift_moment }}</td>
+                    <td>
+                      <a href="{% url 'accounts:admin_deletion_request_detail' req.id %}" class="btn btn-primary btn-sm">
+                        Review
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state" data-testid="empty-deletion-queue">
+            <p><strong>No pending account deletion requests.</strong></p>
+            <p class="card-subtitle">Submitted deletion requests requiring Administrator review will appear here.</p>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="card" data-testid="admin-unassigned-signups-card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Signups Requiring Admin Intervention</h3>
+            <p class="card-subtitle">Pending requests in published zones without an assigned Zone Lead (up to 5).</p>
+          </div>
+          <a href="{% url 'shifts:admin_pending_requests' %}" class="btn btn-secondary btn-sm">View All</a>
+        </div>
+
+        {% if unassigned_signup_queue %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Volunteer</th>
+                  <th>Shift &amp; Zone</th>
+                  <th>Schedule (IST)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for signup in unassigned_signup_queue %}
+                  <tr>
+                    <td><strong>{{ signup.volunteer.display_username }}</strong></td>
+                    <td>
+                      <div><strong>{{ signup.shift.title }}</strong></div>
+                      <div class="form-help">{{ signup.shift.event.title }} &middot; {{ signup.shift.zone.name }}</div>
+                    </td>
+                    <td>{{ signup.shift.start_time|shift_moment }}</td>
+                    <td>
+                      <a href="{% url 'shifts:admin_signup_detail' signup.id %}" class="btn btn-primary btn-sm">
+                        Review
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state" data-testid="empty-unassigned-signup-queue">
+            <p><strong>No unassigned-zone signup requests awaiting override.</strong></p>
+            <p class="card-subtitle">
+              {% if published_unassigned_zones_count %}
+                {{ published_unassigned_zones_count }} published zone{{ published_unassigned_zones_count|pluralize }} currently need a Zone Lead assignment.
+              {% else %}
+                All published pending signup requests currently have assigned Zone Lead coverage.
+              {% endif %}
+            </p>
+            {% if published_unassigned_zones_count %}
+              <a href="{% url 'events:admin_zone_lead_list' %}" class="btn btn-primary btn-sm">Assign Zone Leads</a>
+            {% endif %}
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- 5. Recent Governance Activity -->
+    <section class="card" data-testid="admin-governance-activity">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Recent Governance Activity</h3>
+          <p class="card-subtitle">Sanitized administrative, lifecycle, and override audit events (latest 8).</p>
+        </div>
+        <a href="{% url 'audit:admin_audit_log_list' %}" class="btn btn-secondary btn-sm" data-testid="view-full-audit-btn">
+          Full Audit History
+        </a>
+      </div>
+
+      {% if activities %}
+        <div class="notif-list">
+          {% for activity in activities %}
+            <article class="notif-item" data-audit-entry-id="{{ activity.entry.id }}">
+              <div class="stack-sm">
+                <div class="table-actions">
+                  <span class="badge {{ activity.result_badge_class }}">{{ activity.result_label }}</span>
+                  <span class="badge badge-draft">{{ activity.entity_label }}</span>
+                  <strong>{{ activity.action_label }}</strong>
+                </div>
+                {% if activity.resource_name or activity.entry.display_reason %}
+                  <p class="card-subtitle">
+                    {% if activity.resource_name %}
+                      Target: <strong>{{ activity.resource_name }}</strong>
+                    {% endif %}
+                    {% if activity.resource_name and activity.entry.display_reason %}&middot;{% endif %}
+                    {% if activity.entry.display_reason %}
+                      {{ activity.entry.display_reason }}
+                    {% endif %}
+                  </p>
+                {% endif %}
+                <div class="card-subtitle">
+                  Actor: {{ activity.entry.display_actor }}
+                  {% if activity.entry.display_role and activity.entry.display_role != '—' %}
+                    ({{ activity.entry.display_role }})
+                  {% endif %}
+                  &middot; {{ activity.entry.timestamp|shift_moment }} IST
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state" data-testid="empty-governance-activity">
+          <p><strong>No recent governance activity recorded yet.</strong></p>
+          <p class="card-subtitle">Role updates, event/shift lifecycle transitions, overrides, and deletion decisions will appear here.</p>
+          <a href="{% url 'audit:admin_audit_log_list' %}" class="btn btn-secondary btn-sm">Open Audit Explorer</a>
+        </div>
+      {% endif %}
+    </section>
   </div>
 {% endblock %}

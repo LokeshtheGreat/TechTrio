@@ -14,11 +14,17 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods
 
-from accounts.models import AccountDeletionRequest, User
+from accounts.models import User
 from audit.models import AuditLog
 from audit.services import SYSTEM_RESET_ENTITY_TYPE, record_failed_audit_log
 from core.forms import SystemResetConfirmForm
 from core.permissions import get_dashboard_url_name, role_required
+from core.selectors import (
+    APPROVED_ADMIN_ACTIONS,
+    EXCLUDED_ACCOUNT_ACTIONS,
+    EXCLUDED_SESSION_ACTIONS,
+    get_admin_dashboard_context,
+)
 from core.services import (
     COMPLETE_RESET_PHRASE,
     OPERATIONAL_RESET_PHRASE,
@@ -44,7 +50,7 @@ def healthz_view(request):
 
     Deliberately database-independent and template-free: it performs no ORM query,
     renders no template (so no context processor runs) and requires no session, so
-    it stays 200 even while the database is unreachable or a migration is pending.
+    stays 200 even while the database is unreachable or a migration is pending.
     """
     return JsonResponse({'status': 'ok'}, status=200)
 
@@ -57,40 +63,20 @@ def dashboard_router_view(request):
 
 @role_required(User.Role.ADMIN)
 def admin_dashboard_view(request):
-    """Admin governance landing dashboard showing pending signup overview and management links."""
-    pending_qs = Signup.objects.filter(status=Signup.Status.PENDING)
-    pending_requests_count = pending_qs.count()
-    unassigned_pending_count = pending_qs.filter(shift__zone__zone_lead__isnull=True).count()
-    return render(
-        request,
-        'dashboards/admin_dashboard.html',
-        {
-            'page_title': 'Admin Dashboard',
-            'pending_requests_count': pending_requests_count,
-            'unassigned_pending_count': unassigned_pending_count,
-            'total_events_count': Event.objects.count(),
-            'active_users_count': User.objects.filter(is_active=True).count(),
-            'pending_deletion_requests_count': (
-                AccountDeletionRequest.objects.filter(
-                    status=AccountDeletionRequest.Status.PENDING
-                ).count()
-            ),
-        },
-    )
+    """Admin governance command centre displaying triage queues, health overview, and recent activity."""
+    context = get_admin_dashboard_context()
+    context['page_title'] = 'Admin Dashboard'
+    return render(request, 'dashboards/admin_dashboard.html', context)
 
 
 @role_required(User.Role.ORGANIZER)
 def organizer_dashboard_view(request):
     """Organizer event console showing live DB-backed metrics scoped to owned events."""
     metrics = selectors.get_organizer_dashboard_metrics(request.user)
-    return render(
-        request,
-        'dashboards/organizer_dashboard.html',
-        {
-            'page_title': 'Organizer Dashboard',
-            **metrics,
-        },
-    )
+    return render(request, 'dashboards/organizer_dashboard.html', {
+        'page_title': 'Organizer Dashboard',
+        **metrics,
+    })
 
 
 @role_required(User.Role.ZONE_LEAD)
@@ -98,30 +84,22 @@ def zone_lead_dashboard_view(request):
     """Zone Lead operational workspace dashboard scoped strictly to their assigned Zone."""
     context = selectors.get_zone_lead_dashboard_context(request.user)
     context['page_title'] = 'Zone Lead Dashboard'
-    return render(
-        request,
-        'dashboards/zone_lead_dashboard.html',
-        context,
-    )
+    return render(request, 'dashboards/zone_lead_dashboard.html', context)
 
 
 @role_required(User.Role.VOLUNTEER, require_verified_volunteer=False)
 def volunteer_dashboard_view(request):
     """Volunteer landing dashboard showing verification guidance or verified/legacy schedule summary."""
     if not request.user.has_volunteer_verification_clearance:
-        return render(
-            request,
-            'dashboards/volunteer_dashboard.html',
-            {
-                'page_title': 'Volunteer Dashboard',
-                'confirmed_count': 0,
-                'pending_count': 0,
-                'available_shifts': [],
-                'recent_announcements': [],
-                'volunteer_notifications': [],
-                'unread_notifications_count': 0,
-            },
-        )
+        return render(request, 'dashboards/volunteer_dashboard.html', {
+            'page_title': 'Volunteer Dashboard',
+            'confirmed_count': 0,
+            'pending_count': 0,
+            'available_shifts': [],
+            'recent_announcements': [],
+            'volunteer_notifications': [],
+            'unread_notifications_count': 0,
+        })
 
     confirmed_count = Signup.objects.filter(
         volunteer=request.user,
@@ -142,30 +120,21 @@ def volunteer_dashboard_view(request):
     # Same discoverable queryset as the Find Shifts page, so the dashboard and the
     # dedicated discovery surface can never disagree about what is available.
     available_shifts = selectors.get_discoverable_shifts_context(request.user, {})['shifts']
-    return render(
-        request,
-        'dashboards/volunteer_dashboard.html',
-        {
-            'page_title': 'Volunteer Dashboard',
-            'confirmed_count': confirmed_count,
-            'pending_count': pending_count,
-            'available_shifts': available_shifts,
-            'recent_announcements': recent_announcements,
-            'volunteer_notifications': notif_ctx['volunteer_notifications'],
-            'unread_notifications_count': notif_ctx['unread_notifications_count'],
-            'performance_profile': performance_profile,
-        },
-    )
+    return render(request, 'dashboards/volunteer_dashboard.html', {
+        'page_title': 'Volunteer Dashboard',
+        'confirmed_count': confirmed_count,
+        'pending_count': pending_count,
+        'available_shifts': available_shifts,
+        'recent_announcements': recent_announcements,
+        'volunteer_notifications': notif_ctx['volunteer_notifications'],
+        'unread_notifications_count': notif_ctx['unread_notifications_count'],
+        'performance_profile': performance_profile,
+    })
 
 
 def access_denied_view(request, exception=None):
     """Render HTTP 403 Access Denied page."""
-    return render(
-        request,
-        'core/403.html',
-        {'page_title': 'Access Denied'},
-        status=403,
-    )
+    return render(request, 'core/403.html', {'page_title': 'Access Denied'}, status=403)
 
 
 RESET_TOKEN_SESSION_KEY = '_system_reset_tokens'
@@ -256,17 +225,13 @@ def admin_data_reset_overview_view(request):
         AuditLog.objects.filter(entity_type=SYSTEM_RESET_ENTITY_TYPE)
         .order_by('-timestamp', '-id')[:10]
     )
-    return render(
-        request,
-        'core/admin_data_reset.html',
-        {
-            'page_title': 'System Management · Data Reset',
-            'counts': counts,
-            'operational_phrase': OPERATIONAL_RESET_PHRASE,
-            'complete_phrase': COMPLETE_RESET_PHRASE,
-            'recent_resets': recent_resets,
-        },
-    )
+    return render(request, 'core/admin_data_reset.html', {
+        'page_title': 'System Management · Data Reset',
+        'counts': counts,
+        'operational_phrase': OPERATIONAL_RESET_PHRASE,
+        'complete_phrase': COMPLETE_RESET_PHRASE,
+        'recent_resets': recent_resets,
+    })
 
 
 def _handle_reset_confirmation(
@@ -333,22 +298,17 @@ def _handle_reset_confirmation(
     else:
         form = SystemResetConfirmForm(expected_phrase=expected_phrase)
 
-    return render(
-        request,
-        'core/admin_data_reset_confirm.html',
-        {
-            'page_title': title,
-            'mode': mode,
-            'confirm_title': title,
-            'confirm_subtitle': subtitle,
-            'expected_phrase': expected_phrase,
-            'action_label': action_label,
-            'counts': counts,
-            'form': form,
-            'submission_token': _issue_reset_submission_token(request, mode=mode),
-        },
-        status=response_status,
-    )
+    return render(request, 'core/admin_data_reset_confirm.html', {
+        'page_title': title,
+        'mode': mode,
+        'confirm_title': title,
+        'confirm_subtitle': subtitle,
+        'expected_phrase': expected_phrase,
+        'action_label': action_label,
+        'counts': counts,
+        'form': form,
+        'submission_token': _issue_reset_submission_token(request, mode=mode),
+    }, status=response_status)
 
 
 @role_required(User.Role.ADMIN)
@@ -379,8 +339,6 @@ def admin_complete_reset_confirm_view(request):
         action_label='Execute Complete System Reset',
         executor=execute_complete_system_reset,
     )
-
-
 
 
 # --- Unified Notification Centre (recipient-scoped, role-authorized click-through) ---

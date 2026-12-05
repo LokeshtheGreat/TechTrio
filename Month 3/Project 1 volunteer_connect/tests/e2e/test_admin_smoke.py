@@ -27,24 +27,28 @@ def test_admin_login_and_dashboard_loads(
 
     expect(page).to_have_url(f'{base_url}/admin-panel/dashboard/')
     expect(page.get_by_role('heading', level=1, name='Admin Dashboard')).to_be_visible()
-    expect(page.get_by_role('heading', level=2, name='Admin Governance Workspace')).to_be_visible()
+    expect(page.get_by_role('heading', level=2, name='Admin Governance Command Centre')).to_be_visible()
     expect(page.locator('.status-chip', has_text='Role: Admin')).to_be_visible()
-    expect(page.locator('main')).to_contain_text(f'Signed in as {username}.')
+    expect(page.locator('main')).to_contain_text(f'Signed in as {username}')
 
     # Global header profile pill and logout button
     expect(page.locator('.top-header .user-pill')).to_contain_text('Admin')
     expect(page.get_by_role('button', name='Logout')).to_be_visible()
 
-    # Dashboard governance & system management cards
-    for card_title in (
-        'Pending Signup Requests',
-        'User & Role Management',
-        'Zone Lead Assignment',
-        'Events & Zones',
-        'Shift Management',
+    # Redesigned Command Centre sections & priority metrics
+    expect(page.get_by_test_id('admin-priority-actions')).to_be_visible()
+    expect(page.get_by_test_id('admin-platform-overview')).to_be_visible()
+    expect(page.get_by_test_id('admin-work-queues')).to_be_visible()
+    expect(page.get_by_test_id('admin-governance-activity')).to_be_visible()
+    for section_title in (
+        'Users & Account Health',
+        'Events, Shifts & Reporting',
+        'Pending Account Deletions',
+        'Signups Requiring Admin Intervention',
+        'Recent Governance Activity',
     ):
-        expect(page.locator('main').get_by_role('heading', level=3, name=card_title)).to_be_visible()
-    expect(page.locator('main').get_by_role('heading', level=3, name=re.compile(r'System Management.*Data Reset'))).to_be_visible()
+        expect(page.locator('main').get_by_role('heading', level=3, name=section_title)).to_be_visible()
+    expect(page.get_by_test_id('view-full-audit-btn')).to_be_visible()
 
     # Wait briefly for web assets and assert clean browser telemetry
     page.wait_for_load_state('networkidle')

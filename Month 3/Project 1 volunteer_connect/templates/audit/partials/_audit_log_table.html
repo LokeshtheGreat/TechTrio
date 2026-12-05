@@ -7,8 +7,6 @@
         <th>Action</th>
         <th>Entity</th>
         <th>Result</th>
-        <th>Previous State</th>
-        <th>New State</th>
       </tr>
     </thead>
     <tbody>
@@ -37,22 +35,9 @@
               {{ entry.get_result_display }}
             </span>
           </td>
-          <td>
-            {% if entry.formatted_previous_state %}
-              <pre class="audit-json">{{ entry.formatted_previous_state }}</pre>
-            {% else %}
-              <span class="form-help">&mdash;</span>
-            {% endif %}
-          </td>
-          <td>
-            {% if entry.formatted_new_state %}
-              <pre class="audit-json">{{ entry.formatted_new_state }}</pre>
-            {% else %}
-              <span class="form-help">&mdash;</span>
-            {% endif %}
-          </td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
+</div>
 </div>
