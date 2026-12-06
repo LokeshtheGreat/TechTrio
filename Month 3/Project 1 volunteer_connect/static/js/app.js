@@ -75,8 +75,27 @@ document.addEventListener('DOMContentLoaded', function () {
       form.dataset.submitted = 'true';
       const btn = form.querySelector('[data-submit-btn]');
       if (btn) {
+        if (!btn.dataset.originalLabel) {
+          btn.dataset.originalLabel = btn.textContent;
+        }
         btn.disabled = true;
-        btn.textContent = 'Processing Reset...';
+        btn.textContent = btn.getAttribute('data-submitting-label') || 'Processing Reset...';
+      }
+    });
+  });
+
+  // A page restored from the back/forward cache keeps the disabled button and the
+  // submitted flag, which would leave the form permanently stuck. Re-enable it so
+  // a failed or abandoned submission can be retried.
+  window.addEventListener('pageshow', function (event) {
+    if (!event.persisted) return;
+    document.querySelectorAll('form[data-single-submit-form]').forEach(function (form) {
+      form.dataset.submitted = 'false';
+      const btn = form.querySelector('[data-submit-btn]');
+      if (!btn) return;
+      btn.disabled = false;
+      if (btn.dataset.originalLabel) {
+        btn.textContent = btn.dataset.originalLabel;
       }
     });
   });

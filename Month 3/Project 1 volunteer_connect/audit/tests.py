@@ -105,9 +105,13 @@ class M3AuditLoggingTests(TestCase):
         self.assertEqual(lead_log.new_state['zone_lead_id'], self.lead.id)
 
         self.client.force_login(self.organizer)
+        # Render the create form first so the POST carries its single-use token.
+        form_resp = self.client.get(reverse('shifts:shift_create', args=[event.id]))
+        self.assertEqual(form_resp.status_code, 200)
         self.client.post(
             reverse('shifts:shift_create', args=[event.id]),
             {
+                'submission_token': form_resp.context['submission_token'],
                 'zone': zone.id,
                 'title': 'Audited Shift',
                 'start_time': '2026-12-10T09:00',

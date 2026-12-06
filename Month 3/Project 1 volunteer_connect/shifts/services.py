@@ -10,6 +10,7 @@ from django.utils import timezone
 from accounts.models import User
 from audit.services import record_audit_log, record_failed_audit_log
 from core.formatting import format_shift_clock, format_shift_moment, format_shift_window
+from core.idempotency import claim_submission, is_well_formed_submission_token
 from core.locks import maintenance_write_transaction
 from core.permissions import (
     assert_verified_volunteer,
@@ -540,8 +541,16 @@ def assert_shift_can_confirm(*, locked_shift: Shift, locked_volunteer: User) -> 
         )
 
 
+SHIFT_CREATE_SUBMISSION_SCOPE = 'shift-create'
+
+
 def create_shift(*, actor: User, event: Event, data: dict) -> Shift:
-    """Create a Shift under an Event and same-Event Zone with audit logging."""
+    """Create a Shift under an Event and same-Event Zone with audit logging.
+
+    Callers that must make one rendered form create at most one Shift should use
+    ``create_shift_from_submission``, which claims a single-use token before
+    calling this function. Shift names and details are never unique.
+    """
     if not is_event_organizer(actor, event):
         raise PermissionDenied('You do not have permission to create shifts for this event.')
 
@@ -584,6 +593,54 @@ def create_shift(*, actor: User, event: Event, data: dict) -> Shift:
                 audit_log=audit_entry,
             )
         return shift
+
+
+def create_shift_from_submission(
+    *, actor: User, event: Event, data: dict, token: str
+) -> tuple[Shift, bool]:
+    """Create at most one Shift per rendered Create Shift form.
+
+    Returns ``(shift, created)``. ``created`` is ``False`` when the submitted
+    token was already consumed: the repeated request is a retry of a submission
+    that already succeeded, so it resolves to that Shift instead of creating,
+    auditing or notifying a second time.
+
+    A submission that fails validation rolls back the claim with it, so the same
+    form can be corrected and resubmitted. Distinct renders always carry distinct
+    tokens, so genuinely separate shifts are never merged, even when every field
+    including the title is identical.
+    """
+    if not is_event_organizer(actor, event):
+        raise PermissionDenied('You do not have permission to create shifts for this event.')
+    if not is_well_formed_submission_token(token):
+        raise ValidationError(
+            'This form is no longer valid. Please reload the Create Shift form and submit again.'
+        )
+
+    with maintenance_write_transaction():
+        claim, existing_claim = claim_submission(
+            scope=SHIFT_CREATE_SUBMISSION_SCOPE,
+            actor=actor,
+            token=token,
+        )
+        if claim is None:
+            shift = None
+            if existing_claim is not None and existing_claim.entity_id:
+                shift = Shift.objects.filter(
+                    pk=existing_claim.entity_id,
+                    event=event,
+                    created_by=actor,
+                ).first()
+            if shift is None:
+                raise ValidationError(
+                    'This form was already submitted. Please reopen the Create Shift form to create another shift.'
+                )
+            return shift, False
+
+        shift = create_shift(actor=actor, event=event, data=data)
+        claim.entity_id = shift.id
+        claim.save(update_fields=['entity_id'])
+        return shift, True
 
 
 def update_shift(*, actor: User, shift: Shift, data: dict) -> Shift:
