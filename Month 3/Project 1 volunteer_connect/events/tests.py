@@ -786,10 +786,14 @@ class M33OwnershipVisibilityAndAssignmentTests(TestCase):
                 {'zone_lead': ''},
             )
 
-            # Create & publish Shift via Admin
+            # Create & publish Shift via Admin. Each rendered form issues its own
+            # single-use token, so a fresh one is fetched for every event.
+            form_resp = self.client.get(reverse('shifts:shift_create', args=[ev.id]))
+            self.assertEqual(form_resp.status_code, 200)
             self.client.post(
                 reverse('shifts:shift_create', args=[ev.id]),
                 {
+                    'submission_token': form_resp.context['submission_token'],
                     'zone': zone.id,
                     'title': f'Admin Shift {ev.id}',
                     'start_time': '2026-12-12T09:00',

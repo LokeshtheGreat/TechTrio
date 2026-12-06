@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from audit.models import AuditLog
+from core.models import IdempotentSubmission
 from events import services as event_services
 from events.models import Announcement, Event, Zone
 from shifts import services as shift_services
@@ -217,9 +218,14 @@ class ShiftManagementViewTests(TestCase):
 
     def test_authorized_shift_create_edit_publish_and_cancel(self):
         self.client.force_login(self.org1)
+        # A real browser renders the create form before submitting it; the form
+        # issues a single-use submission token that the POST must carry back.
+        form_resp = self.client.get(reverse('shifts:shift_create', args=[self.event1.id]))
+        self.assertEqual(form_resp.status_code, 200)
         resp = self.client.post(
             reverse('shifts:shift_create', args=[self.event1.id]),
             {
+                'submission_token': form_resp.context['submission_token'],
                 'zone': self.zone1.id,
                 'title': 'Gate Support',
                 'description': 'Check badges',
@@ -4483,5 +4489,414 @@ class OrganizerShiftSearchTests(TestCase):
             self.client.force_login(role_user)
             resp = self.client.get(reverse('shifts:shift_list'), {'q': 'Beacon'})
             self.assertEqual(resp.status_code, 403)
+
+
+class ShiftCreateIdempotencyTests(TestCase):
+    """Duplicate-shift protection for the Create Shift form (single-use token ledger)."""
+
+    password = 'IdemPass!2026'
+
+    def setUp(self):
+        self.org1 = User.objects.create_user(
+            username='idem_org1',
+            email='idem_org1@example.com',
+            password=self.password,
+            role=User.Role.ORGANIZER,
+        )
+        self.org2 = User.objects.create_user(
+            username='idem_org2',
+            email='idem_org2@example.com',
+            password=self.password,
+            role=User.Role.ORGANIZER,
+        )
+        self.zone_lead = User.objects.create_user(
+            username='idem_lead',
+            email='idem_lead@example.com',
+            password=self.password,
+            role=User.Role.ZONE_LEAD,
+        )
+        self.event1 = Event.objects.create(
+            title='Idempotency Expo',
+            location='Hall 1',
+            start_date=date(2026, 12, 12),
+            end_date=date(2026, 12, 13),
+            status=Event.Status.PUBLISHED,
+            organizer=self.org1,
+        )
+        self.event2 = Event.objects.create(
+            title='Second Organizer Expo',
+            location='Hall 2',
+            start_date=date(2026, 12, 12),
+            end_date=date(2026, 12, 13),
+            status=Event.Status.PUBLISHED,
+            organizer=self.org2,
+        )
+        self.zone1 = Zone.objects.create(
+            event=self.event1,
+            name='Gate A',
+            zone_lead=self.zone_lead,
+            created_by=self.org1,
+        )
+        self.zone2 = Zone.objects.create(
+            event=self.event2,
+            name='Gate B',
+            created_by=self.org2,
+        )
+
+    def _create_url(self, event=None) -> str:
+        return reverse('shifts:shift_create', args=[(event or self.event1).id])
+
+    def _render_token(self, *, user=None, event=None) -> str:
+        """Render the Create Shift form and return the token it issued."""
+        self.client.force_login(user or self.org1)
+        response = self.client.get(self._create_url(event))
+        self.assertEqual(response.status_code, 200)
+        token = response.context['submission_token']
+        self.assertTrue(token)
+        return token
+
+    def _future_window(self):
+        start = timezone.now() + timedelta(days=5)
+        return start, start + timedelta(hours=2)
+
+    def _payload(self, token, *, zone=None, title='Idempotent Gate Shift') -> dict:
+        start, end = self._future_window()
+        return {
+            'submission_token': token,
+            'zone': (zone or self.zone1).id,
+            'title': title,
+            'description': 'Handle arrivals',
+            'start_time': timezone.localtime(start).strftime('%Y-%m-%dT%H:%M'),
+            'end_time': timezone.localtime(end).strftime('%Y-%m-%dT%H:%M'),
+            'capacity': 5,
+            'status': Shift.Status.PUBLISHED,
+        }
+
+    def test_valid_token_creates_exactly_one_shift(self):
+        token = self._render_token()
+        response = self.client.post(self._create_url(), self._payload(token))
+
+        self.assertEqual(Shift.objects.filter(event=self.event1).count(), 1)
+        shift = Shift.objects.get(event=self.event1)
+        self.assertEqual(shift.title, 'Idempotent Gate Shift')
+        self.assertRedirects(response, reverse('shifts:shift_detail', args=[shift.id]))
+
+        claim = IdempotentSubmission.objects.get()
+        self.assertEqual(claim.scope, 'shift-create')
+        self.assertEqual(claim.actor_id, self.org1.id)
+        self.assertEqual(claim.entity_id, shift.id)
+
+        self.assertEqual(
+            AuditLog.objects.filter(
+                action='SHIFT_CREATED',
+                entity_type='Shift',
+                entity_id=str(shift.id),
+            ).count(),
+            1,
+        )
+        self.assertEqual(Notification.objects.filter(shift=shift).count(), 1)
+
+    def test_reposting_same_token_returns_the_original_shift(self):
+        token = self._render_token()
+        self.client.post(self._create_url(), self._payload(token))
+        shift = Shift.objects.get(event=self.event1)
+
+        replay = self.client.post(self._create_url(), self._payload(token), follow=True)
+
+        self.assertEqual(replay.status_code, 200)
+        self.assertEqual(
+            replay.redirect_chain[0][0],
+            reverse('shifts:shift_detail', args=[shift.id]),
+        )
+        self.assertContains(replay, 'This form was already submitted.')
+        self.assertEqual(Shift.objects.filter(event=self.event1).count(), 1)
+        self.assertEqual(Shift.objects.get(event=self.event1).id, shift.id)
+
+    def test_replay_creates_no_additional_audit_entries_or_notifications(self):
+        token = self._render_token()
+        self.client.post(self._create_url(), self._payload(token))
+        shift = Shift.objects.get(event=self.event1)
+        audit_count = AuditLog.objects.count()
+        notification_count = Notification.objects.count()
+
+        self.client.post(self._create_url(), self._payload(token))
+
+        self.assertEqual(Shift.objects.count(), 1)
+        self.assertEqual(AuditLog.objects.count(), audit_count)
+        self.assertEqual(
+            AuditLog.objects.filter(action='SHIFT_CREATED', entity_id=str(shift.id)).count(),
+            1,
+        )
+        self.assertEqual(Notification.objects.count(), notification_count)
+        self.assertEqual(
+            Notification.objects.filter(
+                shift=shift,
+                notification_type=Notification.Type.SHIFT_CREATED,
+            ).count(),
+            1,
+        )
+        self.assertEqual(IdempotentSubmission.objects.count(), 1)
+
+    def test_two_renders_with_identical_details_create_two_independent_shifts(self):
+        token_a = self._render_token()
+        token_b = self._render_token()
+        self.assertNotEqual(token_a, token_b)
+
+        payload_a = self._payload(token_a)
+        payload_b = self._payload(token_b)
+        payload_b['start_time'] = payload_a['start_time']
+        payload_b['end_time'] = payload_a['end_time']
+        self.assertEqual(
+            {k: v for k, v in payload_a.items() if k != 'submission_token'},
+            {k: v for k, v in payload_b.items() if k != 'submission_token'},
+        )
+
+        self.client.post(self._create_url(), payload_a)
+        self.client.post(self._create_url(), payload_b)
+
+        shifts = Shift.objects.filter(event=self.event1, title='Idempotent Gate Shift')
+        self.assertEqual(shifts.count(), 2)
+        self.assertEqual(len({s.id for s in shifts}), 2)
+        self.assertEqual(IdempotentSubmission.objects.count(), 2)
+        self.assertEqual(AuditLog.objects.filter(action='SHIFT_CREATED').count(), 2)
+        self.assertEqual(
+            Notification.objects.filter(notification_type=Notification.Type.SHIFT_CREATED).count(),
+            2,
+        )
+
+    def test_invalid_or_missing_tokens_are_rejected_with_otherwise_valid_form(self):
+        for label, token in (
+            ('missing', None),
+            ('blank', ''),
+            ('too short', 'a' * 15),
+            ('too long', 'a' * 129),
+            ('illegal characters', 'a' * 20 + '!'),
+        ):
+            with self.subTest(label=label):
+                self.client.force_login(self.org1)
+                payload = self._payload('placeholder')
+                if token is None:
+                    payload.pop('submission_token')
+                else:
+                    payload['submission_token'] = token
+
+                response = self.client.post(self._create_url(), payload)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'This form is no longer valid.')
+                self.assertEqual(Shift.objects.count(), 0)
+                self.assertEqual(IdempotentSubmission.objects.count(), 0)
+                self.assertEqual(AuditLog.objects.filter(action='SHIFT_CREATED').count(), 0)
+                self.assertEqual(Notification.objects.count(), 0)
+
+    def test_token_issued_to_another_actor_cannot_reach_that_actor_s_shift(self):
+        org1_token = self._render_token(user=self.org1)
+        self.client.post(self._create_url(self.event1), self._payload(org1_token))
+        org1_shift = Shift.objects.get(event=self.event1)
+
+        # org2 submits org1's token to their own event: the hash is actor-scoped, so
+        # this is a brand new submission for org2 and must never resolve to org1's shift.
+        self.client.force_login(self.org2)
+        response = self.client.post(
+            self._create_url(self.event2),
+            self._payload(org1_token, zone=self.zone2, title='Org2 Gate Shift'),
+        )
+        self.assertEqual(response.status_code, 302)
+
+        org2_shift = Shift.objects.get(event=self.event2)
+        self.assertNotEqual(org2_shift.id, org1_shift.id)
+        self.assertEqual(org2_shift.created_by_id, self.org2.id)
+        self.assertEqual(Shift.objects.filter(event=self.event1).count(), 1)
+
+        # Replaying that token as org2 resolves to org2's own shift, never org1's.
+        replay = self.client.post(
+            self._create_url(self.event2),
+            self._payload(org1_token, zone=self.zone2, title='Org2 Gate Shift'),
+            follow=True,
+        )
+        self.assertEqual(
+            replay.redirect_chain[0][0],
+            reverse('shifts:shift_detail', args=[org2_shift.id]),
+        )
+        self.assertEqual(Shift.objects.filter(event=self.event2).count(), 1)
+        org1_shift.refresh_from_db()
+        self.assertEqual(org1_shift.created_by_id, self.org1.id)
+        self.assertEqual(IdempotentSubmission.objects.count(), 2)
+
+    def test_failed_creation_rolls_back_the_idempotency_claim(self):
+        token = self._render_token()
+        start, end = self._future_window()
+        data = {
+            'zone': self.zone2,  # belongs to org2's event, not self.event1
+            'title': 'Rollback Shift',
+            'description': '',
+            'start_time': start,
+            'end_time': end,
+            'capacity': 3,
+            'status': Shift.Status.DRAFT,
+        }
+
+        with self.assertRaises(ValidationError):
+            shift_services.create_shift_from_submission(
+                actor=self.org1,
+                event=self.event1,
+                data=data,
+                token=token,
+            )
+
+        self.assertEqual(IdempotentSubmission.objects.count(), 0)
+        self.assertEqual(Shift.objects.count(), 0)
+        self.assertEqual(AuditLog.objects.filter(action='SHIFT_CREATED').count(), 0)
+
+        # The same token is still usable once the invalid data is corrected.
+        data['zone'] = self.zone1
+        shift, created = shift_services.create_shift_from_submission(
+            actor=self.org1,
+            event=self.event1,
+            data=data,
+            token=token,
+        )
+        self.assertTrue(created)
+        self.assertEqual(Shift.objects.count(), 1)
+        self.assertEqual(IdempotentSubmission.objects.get().entity_id, shift.id)
+
+    def test_edit_path_is_unaffected_by_the_submission_ledger(self):
+        token = self._render_token()
+        self.client.post(self._create_url(), self._payload(token))
+        shift = Shift.objects.get(event=self.event1)
+
+        edit_url = reverse('shifts:shift_edit', args=[shift.id])
+        form_page = self.client.get(edit_url)
+        self.assertEqual(form_page.status_code, 200)
+        self.assertNotContains(form_page, 'name="submission_token"')
+
+        start, end = self._future_window()
+        response = self.client.post(
+            edit_url,
+            {
+                'zone': self.zone1.id,
+                'title': 'Edited Gate Shift',
+                'description': 'Updated duties',
+                'start_time': timezone.localtime(start).strftime('%Y-%m-%dT%H:%M'),
+                'end_time': timezone.localtime(end).strftime('%Y-%m-%dT%H:%M'),
+                'capacity': 9,
+            },
+        )
+
+        self.assertRedirects(response, reverse('shifts:shift_detail', args=[shift.id]))
+        shift.refresh_from_db()
+        self.assertEqual(shift.title, 'Edited Gate Shift')
+        self.assertEqual(shift.capacity, 9)
+        self.assertEqual(IdempotentSubmission.objects.count(), 1)
+        self.assertEqual(AuditLog.objects.filter(action='SHIFT_CREATED').count(), 1)
+        self.assertEqual(Shift.objects.filter(event=self.event1).count(), 1)
+
+
+class ShiftCreateIdempotencyConcurrencyTests(TransactionTestCase):
+    """Proves one token cannot create two shifts across independent DB connections."""
+
+    password = 'IdemRace!2026'
+
+    def setUp(self):
+        self.organizer = User.objects.create_user(
+            username='idem_race_org',
+            email='idem_race_org@example.com',
+            password=self.password,
+            role=User.Role.ORGANIZER,
+        )
+        self.zone_lead = User.objects.create_user(
+            username='idem_race_lead',
+            email='idem_race_lead@example.com',
+            password=self.password,
+            role=User.Role.ZONE_LEAD,
+        )
+        self.event = Event.objects.create(
+            title='Idempotency Race Summit',
+            location='Hall R',
+            start_date=date(2026, 12, 20),
+            end_date=date(2026, 12, 21),
+            status=Event.Status.PUBLISHED,
+            organizer=self.organizer,
+        )
+        self.zone = Zone.objects.create(
+            event=self.event,
+            name='Race Gate',
+            zone_lead=self.zone_lead,
+            created_by=self.organizer,
+        )
+
+    def _run_concurrent_tasks(self, tasks):
+        barrier = threading.Barrier(len(tasks))
+        results = [None] * len(tasks)
+
+        def runner(idx, fn):
+            connections.close_all()
+            try:
+                barrier.wait(timeout=15)
+                results[idx] = ('ok', fn())
+            except Exception as exc:  # pragma: no cover - inspected below
+                results[idx] = ('err', exc)
+            finally:
+                connections.close_all()
+
+        threads = [
+            threading.Thread(target=runner, args=(idx, fn), daemon=True)
+            for idx, fn in enumerate(tasks)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=60)
+        alive_threads = [thread for thread in threads if thread.is_alive()]
+        self.assertFalse(
+            alive_threads,
+            f'{len(alive_threads)} worker thread(s) timed out / potential deadlock',
+        )
+        return results
+
+    def test_concurrent_same_token_creates_one_shift_only(self):
+        self.client.force_login(self.organizer)
+        form_response = self.client.get(reverse('shifts:shift_create', args=[self.event.id]))
+        self.assertEqual(form_response.status_code, 200)
+        token = form_response.context['submission_token']
+
+        start = timezone.now() + timedelta(days=6)
+        base_data = {
+            'zone': self.zone,
+            'title': 'Racing Gate Shift',
+            'description': '',
+            'start_time': start,
+            'end_time': start + timedelta(hours=2),
+            'capacity': 4,
+            'status': Shift.Status.PUBLISHED,
+        }
+
+        def submit():
+            return shift_services.create_shift_from_submission(
+                actor=self.organizer,
+                event=self.event,
+                data=dict(base_data),
+                token=token,
+            )
+
+        results = self._run_concurrent_tasks([submit, submit])
+
+        errors = [payload for kind, payload in results if kind == 'err']
+        self.assertFalse(errors, [repr(error) for error in errors])
+        successes = [payload for kind, payload in results if kind == 'ok']
+        self.assertEqual(len(successes), 2)
+
+        shift_ids = {shift.id for shift, _created in successes}
+        self.assertEqual(len(shift_ids), 1, 'Both requests must resolve to the same shift')
+        created_flags = sorted(created for _shift, created in successes)
+        self.assertEqual(created_flags, [False, True])
+
+        self.assertEqual(Shift.objects.filter(event=self.event).count(), 1)
+        self.assertEqual(IdempotentSubmission.objects.count(), 1)
+        self.assertEqual(AuditLog.objects.filter(action='SHIFT_CREATED').count(), 1)
+        self.assertEqual(
+            Notification.objects.filter(notification_type=Notification.Type.SHIFT_CREATED).count(),
+            1,
+        )
 
 

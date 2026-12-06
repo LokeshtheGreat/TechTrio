@@ -10,6 +10,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 from core.formatting import format_user_attribution
+from core.idempotency import issue_submission_token
 from core.permissions import is_admin, is_event_organizer, is_zone_lead, role_required
 
 from accounts.models import User
@@ -182,15 +183,22 @@ def shift_create_view(request, event_id: int):
         form = ShiftForm(request.POST, event=event, is_edit=False)
         if form.is_valid():
             try:
-                shift = services.create_shift(
+                shift, created = services.create_shift_from_submission(
                     actor=request.user,
                     event=event,
                     data=form.cleaned_data,
+                    token=request.POST.get('submission_token', ''),
                 )
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
-                messages.success(request, f'Shift "{shift.title}" created.')
+                if created:
+                    messages.success(request, f'Shift "{shift.title}" created.')
+                else:
+                    messages.info(
+                        request,
+                        f'This form was already submitted. Showing the shift it created: "{shift.title}".',
+                    )
                 return redirect('shifts:shift_detail', shift_id=shift.id)
     else:
         form = ShiftForm(event=event, is_edit=False, initial=initial)
@@ -203,6 +211,8 @@ def shift_create_view(request, event_id: int):
             'form': form,
             'event': event,
             'is_edit': False,
+            # A fresh token per render: every opened form can create its own shift.
+            'submission_token': issue_submission_token(),
         },
     )
 

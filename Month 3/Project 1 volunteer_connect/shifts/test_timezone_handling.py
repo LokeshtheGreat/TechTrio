@@ -71,11 +71,20 @@ class ShiftTimezoneHandlingTests(TestCase):
             'status': Shift.Status.PUBLISHED,
         }
 
+    def _create_token(self) -> str:
+        """Render the create form and return its single-use submission token."""
+        response = self.client.get(reverse('shifts:shift_create', args=[self.event.id]))
+        self.assertEqual(response.status_code, 200)
+        return response.context['submission_token']
+
     def _create_shift_via_view(self, start: str, end: str, *, title: str = 'Timezone Shift') -> Shift:
         self.client.force_login(self.organizer)
+        payload = self._payload(start, end, title=title)
+        # Every rendered Create Shift form issues its own single-use token.
+        payload['submission_token'] = self._create_token()
         response = self.client.post(
             reverse('shifts:shift_create', args=[self.event.id]),
-            self._payload(start, end, title=title),
+            payload,
         )
         self.assertEqual(response.status_code, 302)
         return Shift.objects.get(title=title)

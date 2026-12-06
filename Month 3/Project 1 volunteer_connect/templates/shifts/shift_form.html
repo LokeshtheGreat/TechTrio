@@ -17,8 +17,9 @@
         <a href="{% url 'events:zone_create' event.id %}" class="btn btn-primary btn-sm">Create Zone</a>
       </div>
     {% else %}
-      <form method="post" class="form-stack" novalidate>
+      <form method="post" class="form-stack" novalidate data-single-submit-form>
         {% csrf_token %}
+        {% if not is_edit %}<input type="hidden" name="submission_token" value="{{ submission_token }}">{% endif %}
         {% if is_edit and historical_fields_locked %}
           <div class="alert alert-info" style="margin-bottom: 1rem;">
             <span>Zone, start time, and end time cannot be changed {{ historical_lock_reason }}. You can still update the title, description, or capacity.</span>
@@ -44,7 +45,7 @@
         {% endfor %}
 
         <div class="table-actions">
-          <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Create Shift{% endif %}</button>
+          <button type="submit" class="btn btn-primary" data-submit-btn data-submitting-label="{% if is_edit %}Saving...{% else %}Creating...{% endif %}">{% if is_edit %}Save Changes{% else %}Create Shift{% endif %}</button>
           <a href="{% if is_edit %}{% url 'shifts:shift_detail' shift.id %}{% else %}{% url 'events:event_detail' event.id %}{% endif %}" class="btn btn-secondary">Cancel</a>
         </div>
       </form>
