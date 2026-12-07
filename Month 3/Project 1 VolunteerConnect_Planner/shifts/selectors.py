@@ -1356,7 +1356,9 @@ def get_signup_review_detail_context(*, signup: Signup, actor: User) -> dict:
     audit_filter = Q(entity_type='Signup', entity_id=str(signup.id))
     if attendance is not None:
         audit_filter |= Q(entity_type='Attendance', entity_id=str(attendance.id))
-    audit_history = AuditLog.objects.filter(audit_filter).select_related('actor').order_by('-timestamp', '-id')[:20]
+    audit_history = prepare_audit_entries_for_display(
+        AuditLog.objects.filter(audit_filter).select_related('actor').order_by('-timestamp', '-id')[:20]
+    )
 
     previous_attempts = list(
         Signup.objects.filter(volunteer=signup.volunteer, shift=signup.shift)

@@ -1,13 +1,19 @@
-"""Read-only, role-scoped selectors and sensitive-data display sanitizers for AuditLog."""
-import json
-import re
-from typing import Any
-
+"""Read-only, role-scoped selectors for the AuditLog presentation layer."""
 from django.core.paginator import Paginator
 from django.db.models import Q, QuerySet
 from django.utils.dateparse import parse_date
 
 from audit.models import AuditLog
+from audit.presentation import (
+    build_action_filter_options,
+    build_entity_type_filter_options,
+    format_audit_state_json,
+    get_entity_type_filter_value,
+    prepare_audit_entries_for_display,
+    resolve_entity_type_filter_value,
+    sanitize_audit_payload,
+    sanitize_audit_text,
+)
 from events.models import Announcement, Event, Zone
 from shifts.models import (
     Attendance,
@@ -17,115 +23,24 @@ from shifts.models import (
     Signup,
 )
 
-SENSITIVE_KEY_TOKENS = (
-    'password',
-    'secret',
-    'token',
-    'otp',
-    'recovery_code',
-    'pepper',
-    'api_key',
-    'apikey',
-    'session',
-    'cookie',
-    'database_url',
-    'private_key',
-    'credential',
-    'phone',
-    'csrf',
-    'dsn',
-)
-
-_DB_URL_RE = re.compile(
-    r'(?i)\b(?:postgres(?:ql)?|mysql|redis|amqps?|mongodb(?:\+srv)?)://[^\s"\'<>]+'
-)
-_AUTH_URL_RE = re.compile(r'(?i)\bhttps?://[^\s"\'<>:]+:[^\s"\'<>@]+@[^\s"\'<>]+')
-_PASSWORD_HASH_RE = re.compile(
-    r'\b(?:pbkdf2_sha256|pbkdf2_sha1|argon2|bcrypt_sha256|scrypt)\$[^\s"\'<>]+'
-)
-_BEARER_TOKEN_RE = re.compile(r'(?i)\b(?:Bearer|Basic)\s+[A-Za-z0-9\-._~+/]+=*')
-_KV_SECRET_RE = re.compile(
-    r'(?i)\b(password|passwd|pwd|secret|token|otp|recovery[_-]?code|pepper|api[_-]?key|session[_-]?(?:id|key)|'
-    r'csrftoken|csrf[_-]?token|database[_-]?url|private[_-]?key|credential)\b'
-    r'(\s*[:=]\s*)([^\s,;\]\}"\']+)'
-)
-_TOMBSTONE_USER_RE = re.compile(r'\bdeleted_user_\d+\b')
-_TOMBSTONE_EMAIL_RE = re.compile(r'(?i)\bdeleted\+\d+@anonymized\.invalid\b')
-_EMAIL_RE = re.compile(r'\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b')
-
-
-def _mask_email(value: str) -> str:
-    raw = (value or '').strip()
-    if '@' not in raw:
-        return '[REDACTED]'
-    local, domain = raw.split('@', 1)
-    prefix = local[:1] if local else ''
-    return f'{prefix}***@{domain}'
-
-
-def sanitize_audit_text(value: str | None) -> str:
-    """Mask URLs with credentials, password hashes, tokens, inline secrets, and emails in text."""
-    text = value or ''
-    if not text:
-        return ''
-    text = _DB_URL_RE.sub('[REDACTED_URL]', text)
-    text = _AUTH_URL_RE.sub('[REDACTED_URL]', text)
-    text = _PASSWORD_HASH_RE.sub('[REDACTED_HASH]', text)
-    text = _BEARER_TOKEN_RE.sub('[REDACTED_TOKEN]', text)
-    text = _KV_SECRET_RE.sub(r'\1\2[REDACTED]', text)
-    text = _TOMBSTONE_EMAIL_RE.sub('[REDACTED]', text)
-    text = _TOMBSTONE_USER_RE.sub('Deleted User', text)
-    text = _EMAIL_RE.sub(r'\1***@\2', text)
-    return text
-
-
-def sanitize_audit_payload(payload: Any) -> Any:
-    """Recursively mask sensitive keys/PII/free-text secrets without mutating DB state."""
-    if isinstance(payload, dict):
-        cleaned: dict[str, Any] = {}
-        for key, val in payload.items():
-            lower_key = str(key).lower()
-            if lower_key == 'email' and isinstance(val, str):
-                cleaned[key] = _mask_email(val)
-            elif any(tok in lower_key for tok in SENSITIVE_KEY_TOKENS):
-                cleaned[key] = '[REDACTED]'
-            else:
-                cleaned[key] = sanitize_audit_payload(val)
-        return cleaned
-    if isinstance(payload, list):
-        return [sanitize_audit_payload(item) for item in payload]
-    if isinstance(payload, str):
-        return sanitize_audit_text(payload)
-    return payload
-
-
-def format_audit_state_json(payload: Any) -> str:
-    """Serialize a sanitized audit JSON state dict/list into readable indented text."""
-    if payload is None:
-        return ''
-    sanitized = sanitize_audit_payload(payload)
-    return json.dumps(sanitized, indent=2, sort_keys=True, ensure_ascii=False)
-
-
-def prepare_audit_entries_for_display(entries: list[AuditLog]) -> list[AuditLog]:
-    """Attach read-only display attributes (sanitized snapshots, free text, and JSON strings)."""
-    for entry in entries:
-        if entry.actor_id and getattr(entry.actor, 'is_deleted', False):
-            entry.display_actor = 'Deleted User'
-        else:
-            entry.display_actor = sanitize_audit_text(entry.actor_username_snapshot or 'system')
-        entry.display_role = sanitize_audit_text(entry.actor_role_snapshot or '—')
-        entry.display_reason = sanitize_audit_text(entry.reason)
-        entry.display_details = sanitize_audit_text(entry.details)
-        entry.formatted_previous_state = format_audit_state_json(entry.previous_state)
-        entry.formatted_new_state = format_audit_state_json(entry.new_state)
-    return entries
+__all__ = [
+    'format_audit_state_json',
+    'prepare_audit_entries_for_display',
+    'sanitize_audit_payload',
+    'sanitize_audit_text',
+    'get_admin_audit_logs_context',
+    'get_event_bounded_audit_entries',
+    'get_shift_bounded_audit_entries',
+    'get_organizer_event_audit_logs_context',
+]
 
 
 def _apply_common_audit_filters(qs: QuerySet[AuditLog], params) -> tuple[QuerySet[AuditLog], dict]:
     actor_query = (params.get('actor') or '').strip()
     action_filter = (params.get('action') or '').strip()
-    entity_type_filter = (params.get('entity_type') or '').strip()
+    # Entity filter values are opaque; the stored entity-type code is resolved here,
+    # server-side. Raw codes are still honoured as a legacy input for old links.
+    entity_type_filter = resolve_entity_type_filter_value(params.get('entity_type'))
     result_filter = (params.get('result') or '').strip()
     date_from_raw = (params.get('date_from') or '').strip()
     date_to_raw = (params.get('date_to') or '').strip()
@@ -155,7 +70,9 @@ def _apply_common_audit_filters(qs: QuerySet[AuditLog], params) -> tuple[QuerySe
     filter_meta = {
         'actor_query': actor_query,
         'action_filter': action_filter,
-        'entity_type_filter': entity_type_filter,
+        'entity_type_filter': (
+            get_entity_type_filter_value(entity_type_filter) if entity_type_filter else ''
+        ),
         'result_filter': result_filter,
         'date_from': parsed_from.isoformat() if parsed_from else '',
         'date_to': parsed_to.isoformat() if parsed_to else '',
@@ -168,6 +85,18 @@ def _apply_common_audit_filters(qs: QuerySet[AuditLog], params) -> tuple[QuerySe
     return qs, filter_meta
 
 
+def _get_action_filter_options(qs: QuerySet[AuditLog]) -> list[dict[str, str]]:
+    """Return friendly action filter options while keeping raw identifiers as values."""
+    raw_actions = qs.order_by('action').values_list('action', flat=True).distinct()
+    return build_action_filter_options(raw_actions)
+
+
+def _get_entity_type_filter_options(qs: QuerySet[AuditLog]) -> list[dict[str, str]]:
+    """Return friendly entity filter options with opaque server-mapped values."""
+    raw_types = qs.order_by('entity_type').values_list('entity_type', flat=True).distinct()
+    return build_entity_type_filter_options(raw_types)
+
+
 def get_admin_audit_logs_context(params) -> dict:
     """Build paginated, filtered platform-wide AuditLog explorer context for Admins."""
     base_qs = AuditLog.objects.select_related('actor').order_by('-timestamp', '-id')
@@ -177,19 +106,12 @@ def get_admin_audit_logs_context(params) -> dict:
     page_obj = paginator.get_page(params.get('page'))
     entries = prepare_audit_entries_for_display(list(page_obj.object_list))
 
-    action_choices = list(
-        AuditLog.objects.order_by('action').values_list('action', flat=True).distinct()
-    )
-    entity_type_choices = list(
-        AuditLog.objects.order_by('entity_type').values_list('entity_type', flat=True).distinct()
-    )
-
     return {
         'page_obj': page_obj,
         'audit_entries': entries,
         'total_count': paginator.count,
-        'action_choices': action_choices,
-        'entity_type_choices': entity_type_choices,
+        'action_choices': _get_action_filter_options(base_qs),
+        'entity_type_choices': _get_entity_type_filter_options(base_qs),
         'result_choices': AuditLog.Result.choices,
         **filter_meta,
     }
@@ -287,23 +209,13 @@ def get_organizer_event_audit_logs_context(*, event: Event, params) -> dict:
     page_obj = paginator.get_page(params.get('page'))
     entries = prepare_audit_entries_for_display(list(page_obj.object_list))
 
-    action_choices = list(
-        AuditLog.objects.filter(scope_q).order_by('action').values_list('action', flat=True).distinct()
-    )
-    entity_type_choices = list(
-        AuditLog.objects.filter(scope_q)
-        .order_by('entity_type')
-        .values_list('entity_type', flat=True)
-        .distinct()
-    )
-
     return {
         'event': event,
         'page_obj': page_obj,
         'audit_entries': entries,
         'total_count': paginator.count,
-        'action_choices': action_choices,
-        'entity_type_choices': entity_type_choices,
+        'action_choices': _get_action_filter_options(scoped_base),
+        'entity_type_choices': _get_entity_type_filter_options(scoped_base),
         'result_choices': AuditLog.Result.choices,
         **filter_meta,
     }

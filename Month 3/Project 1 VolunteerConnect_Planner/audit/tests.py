@@ -8,6 +8,7 @@ from django.utils import timezone
 from accounts import services as account_services
 from accounts.models import User
 from audit.models import AuditLog
+from audit.presentation import format_audit_state_json, sanitize_audit_payload
 from events import services as event_services
 from events.models import Announcement, Event, Zone
 from shifts import services as shift_services
@@ -295,20 +296,28 @@ class Phase3AuditExplorerAndScopingTests(TestCase):
         resp = self.client.get(url)
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Platform Audit History')
-        self.assertContains(resp, 'EVENT_CREATED')
-        self.assertContains(resp, 'SHIFT_CREATED')
-        self.assertContains(resp, 'ANNOUNCEMENT_CREATED')
-        self.assertContains(resp, 'USER_ROLE_CHANGED')
+        self.assertContains(resp, 'Event Created')
+        self.assertContains(resp, 'Shift Created')
+        self.assertContains(resp, 'Announcement Created')
+        self.assertContains(resp, 'User Role Changed')
 
         # Actor, Action, Entity Type, Result, and Date Range filtering
         by_actor = self.client.get(url, {'actor': 'p3_org1'})
         self.assertContains(by_actor, 'Org1 Published Summit')
         self.assertNotContains(by_actor, 'Org2 Secret Draft')
 
+        # Raw action identifiers stay valid filter values; the legacy raw entity code is
+        # still accepted as an input and normalised to the opaque filter value.
         by_action_entity = self.client.get(url, {'action': 'SHIFT_CREATED', 'entity_type': 'Shift'})
         self.assertContains(by_action_entity, 'Org1 Morning Shift')
         self.assertNotContains(by_action_entity, 'Org1 Audit Announcement')
         self.assertTrue(all(e.action == 'SHIFT_CREATED' and e.entity_type == 'Shift' for e in by_action_entity.context['audit_entries']))
+        self.assertNotEqual(by_action_entity.context['entity_type_filter'], 'Shift')
+        self.assertTrue(by_action_entity.context['entity_type_filter'].startswith('ec_'))
+        entity_values = [option['value'] for option in by_action_entity.context['entity_type_choices']]
+        self.assertTrue(entity_values)
+        self.assertTrue(all(value.startswith('ec_') for value in entity_values))
+        self.assertNotContains(by_action_entity, 'value="Shift"')
 
         by_result = self.client.get(url, {'result': AuditLog.Result.FAILURE})
         self.assertContains(by_result, 'Simulated failure audit record')
@@ -316,7 +325,7 @@ class Phase3AuditExplorerAndScopingTests(TestCase):
 
         today_str = timezone.now().date().isoformat()
         by_date = self.client.get(url, {'date_from': today_str, 'date_to': today_str})
-        self.assertContains(by_date, 'EVENT_CREATED')
+        self.assertContains(by_date, 'Event Created')
 
         empty_date = self.client.get(url, {'date_from': '2020-01-01', 'date_to': '2020-01-02'})
         self.assertEqual(empty_date.status_code, 200)
@@ -378,7 +387,7 @@ class Phase3AuditExplorerAndScopingTests(TestCase):
         self.assertContains(ev_detail, 'Event Audit History')
         self.assertContains(ev_detail, 'Org1 Published Summit')
         self.assertNotContains(ev_detail, 'Org2 Secret Draft')
-        self.assertNotContains(ev_detail, 'USER_ROLE_CHANGED')
+        self.assertNotContains(ev_detail, 'User Role Changed')
 
         ev_audit = self.client.get(reverse('audit:organizer_event_audit_logs', args=[self.org1_event.id]))
         self.assertEqual(ev_audit.status_code, 200)
@@ -387,13 +396,13 @@ class Phase3AuditExplorerAndScopingTests(TestCase):
         self.assertContains(ev_audit, 'Org1 Audit Announcement')
         self.assertNotContains(ev_audit, 'Org2 Public Expo')
         self.assertNotContains(ev_audit, 'Org2 Private Shift')
-        self.assertNotContains(ev_audit, 'USER_ROLE_CHANGED')
+        self.assertNotContains(ev_audit, 'User Role Changed')
 
         # Organizer 1 sees own Shift Audit History on shift_detail
         sh_detail = self.client.get(reverse('shifts:shift_detail', args=[self.org1_shift.id]))
         self.assertEqual(sh_detail.status_code, 200)
         self.assertContains(sh_detail, 'Shift Audit History')
-        self.assertContains(sh_detail, 'SIGNUP_CREATED')
+        self.assertContains(sh_detail, 'Volunteer Applied')
         self.assertContains(sh_detail, 'Simulated failure audit record')
 
         # Published-event read-only view for Org2's PUBLISHED event MUST NOT expose private audit records
@@ -458,7 +467,7 @@ class Phase3AuditExplorerAndScopingTests(TestCase):
             resp = self.client.get(org_shift_url)
             self.assertEqual(resp.status_code, 200)
             self.assertContains(resp, 'id="shift-audit-history-card"')
-            self.assertContains(resp, 'SIGNUP_CREATED')
+            self.assertContains(resp, 'Volunteer Applied')
 
         # Zone Lead can still open their assigned /zone-lead/shifts/<id>/ page legitimately,
         # which MUST NOT expose Organizer Shift Audit History or Signup/JSON audit payloads,
@@ -469,7 +478,7 @@ class Phase3AuditExplorerAndScopingTests(TestCase):
         self.assertEqual(zl_shift_resp.status_code, 200)
         self.assertNotContains(zl_shift_resp, 'id="shift-audit-history-card"')
         self.assertNotContains(zl_shift_resp, 'Full Event Audit')
-        self.assertNotContains(zl_shift_resp, 'SIGNUP_CREATED')
+        self.assertNotContains(zl_shift_resp, 'Volunteer Applied')
 
         # Volunteer and non-owning Organizer receive 403 on Organizer shift detail (no audit leakage)
         for denied_actor in (self.volunteer, self.org2):
@@ -520,10 +529,36 @@ class Phase3AuditExplorerAndScopingTests(TestCase):
                 self.assertNotContains(page_resp, secret)
             self.assertContains(page_resp, '[REDACTED_URL]')
             self.assertContains(page_resp, '[REDACTED_HASH]')
-            self.assertContains(page_resp, '[REDACTED_TOKEN]')
             self.assertContains(page_resp, 's***@example.com')
             self.assertContains(page_resp, 'l***@example.com')
-            self.assertContains(page_resp, 'i***@example.com')
+
+        # previous_state/new_state are sanitized by the presentation layer but are not part
+        # of any rendered page, so their masking is asserted directly on the sanitizer.
+        sanitized_previous = sanitize_audit_payload(secret_entry.previous_state)
+        sanitized_new = sanitize_audit_payload(secret_entry.new_state)
+        self.assertEqual(
+            sanitized_previous['notes'],
+            'Contact i***@example.com with api_key=[REDACTED]',
+        )
+        self.assertEqual(sanitized_previous['nested'], ['[REDACTED_URL]'])
+        self.assertEqual(sanitized_new['summary'], '[REDACTED_TOKEN]')
+        self.assertEqual(sanitized_new['csrf_cookie'], '[REDACTED]')
+
+        # Formatted snapshots keep the redaction markers and contain no raw secret values.
+        formatted_previous = format_audit_state_json(secret_entry.previous_state)
+        formatted_new = format_audit_state_json(secret_entry.new_state)
+        self.assertIn('i***@example.com', formatted_previous)
+        self.assertIn('[REDACTED_URL]', formatted_previous)
+        self.assertIn('[REDACTED]', formatted_previous)
+        self.assertIn('[REDACTED_TOKEN]', formatted_new)
+        for raw_secret in (
+            'inner_prev@example.com',
+            'sk-live-98765',
+            'InnerPgPass',
+            'eyJhbGciOiJIUzI1NiJ9.payload.sig',
+            'csrftoken=xyz789',
+        ):
+            self.assertNotIn(raw_secret, formatted_previous + formatted_new)
 
         # Confirm historical DB record remains completely untouched
         secret_entry.refresh_from_db()

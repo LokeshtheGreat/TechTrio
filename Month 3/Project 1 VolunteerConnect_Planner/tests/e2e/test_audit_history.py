@@ -97,12 +97,15 @@ def test_admin_platform_audit_explorer_filters_pagination_and_read_only(
             main.get_by_role('link', name='Next').click()
         expect(main).to_contain_text('Page 2 of 2')
 
-        # Filter by action and entity_type
+        # Filter by action and entity_type. Action values remain the stored identifiers;
+        # entity categories are selected by their visible label (values are opaque).
         admin_page.locator('select[name="action"]').select_option('EVENT_UPDATED')
-        admin_page.locator('select[name="entity_type"]').select_option('Event')
+        admin_page.locator('select[name="entity_type"]').select_option(label='Event')
         with admin_page.expect_navigation(wait_until='domcontentloaded'):
             admin_page.get_by_role('button', name='Filter').click()
-        expect(main).to_contain_text('EVENT_UPDATED')
+        assert 'entity_type=Event' not in admin_page.url
+        assert 'entity_type=ec_' in admin_page.url
+        expect(main).to_contain_text('Event Updated')
         expect(main).to_contain_text(f"{phase3_sandbox['title_prefix']} Main Plaza")
         expect(main).to_contain_text(f"{phase3_sandbox['title_prefix']} Harbor Pavilion")
 
@@ -140,7 +143,7 @@ def test_organizer_event_and_shift_audit_scoping_and_cross_organizer_blocked(
         org1_page.goto(f"{base_url}/organizer/events/{phase3_sandbox['org1_event_id']}/", wait_until='domcontentloaded')
         ev_audit_card = org1_page.locator('#event-audit-history-card')
         expect(ev_audit_card).to_be_visible()
-        expect(ev_audit_card).to_contain_text('EVENT_UPDATED')
+        expect(ev_audit_card).to_contain_text('Event Updated')
         expect(ev_audit_card).to_contain_text('Step 20')
         expect(ev_audit_card).to_contain_text('Step 21')
         expect(ev_audit_card.get_by_role('button', name='Delete')).to_have_count(0)
@@ -160,7 +163,7 @@ def test_organizer_event_and_shift_audit_scoping_and_cross_organizer_blocked(
         org1_page.goto(f"{base_url}/organizer/shifts/{phase3_sandbox['org1_shift_id']}/", wait_until='domcontentloaded')
         shift_audit_card = org1_page.locator('#shift-audit-history-card')
         expect(shift_audit_card).to_be_visible()
-        expect(shift_audit_card).to_contain_text('SHIFT_CREATED')
+        expect(shift_audit_card).to_contain_text('Shift Created')
         expect(shift_audit_card).to_contain_text(phase3_sandbox['org1_shift_title'])
 
         # Organizer 1 blocked from Admin explorer and Org2's audit route (403)
@@ -220,7 +223,7 @@ def test_shift_audit_history_allowed_for_admin_and_isolated_from_zone_lead(
         org1_shift_path = f"/organizer/shifts/{phase3_sandbox['org1_shift_id']}/"
         admin_page.goto(f'{base_url}{org1_shift_path}', wait_until='domcontentloaded')
         expect(admin_page.locator('#shift-audit-history-card')).to_be_visible()
-        expect(admin_page.locator('#shift-audit-history-card')).to_contain_text('SHIFT_CREATED')
+        expect(admin_page.locator('#shift-audit-history-card')).to_contain_text('Shift Created')
 
         # Zone Lead retains legitimate /zone-lead/shifts/<id>/ access without inline Organizer audit history,
         # and is blocked (403) from /organizer/shifts/<id>/

@@ -1,8 +1,6 @@
 """Read-only selectors for the Admin Governance Command Centre dashboard."""
 from __future__ import annotations
 
-from collections import defaultdict
-
 from django.db.models import Count, Q
 from django.utils import timezone
 
@@ -27,128 +25,45 @@ EXCLUDED_ACCOUNT_ACTIONS = {
 }
 
 # Substantive governance, operational lifecycle, and override actions surfaced on the Admin Dashboard.
-GOVERNANCE_ACTION_LABELS: dict[str, str] = {
-    'EVENT_CREATED': 'Event Created',
-    'EVENT_UPDATED': 'Event Updated',
-    'EVENT_STATUS_CHANGED': 'Event Status Changed',
-    'EVENT_PUBLISHED': 'Event Published',
-    'EVENT_COMPLETED': 'Event Completed',
-    'EVENT_CANCELLED': 'Event Cancelled',
-    'EVENT_ORGANIZER_REASSIGNED': 'Event Organizer Reassigned',
-    'ZONE_CREATED': 'Zone Created',
-    'ZONE_UPDATED': 'Zone Updated',
-    'ZONE_LEAD_ASSIGNED': 'Zone Lead Assigned',
-    'ZONE_LEAD_CHANGED': 'Zone Lead Changed',
-    'ZONE_LEAD_REMOVED': 'Zone Lead Removed',
-    'SHIFT_CREATED': 'Shift Created',
-    'SHIFT_UPDATED': 'Shift Updated',
-    'SHIFT_PUBLISHED': 'Shift Published',
-    'SHIFT_CANCELLED': 'Shift Cancelled',
-    'SIGNUP_CREATED': 'Signup Submitted',
-    'SIGNUP_APPROVED': 'Signup Approved',
-    'SIGNUP_REJECTED': 'Signup Rejected',
-    'SIGNUP_WITHDRAWN': 'Signup Withdrawn',
-    'SIGNUP_CANCELLED_BY_VOLUNTEER': 'Signup Cancelled (Volunteer)',
-    'SIGNUP_CANCELLED_BY_ZONE_LEAD': 'Signup Cancelled (Zone Lead)',
-    'SIGNUP_CANCELLED_BY_SHIFT': 'Signup Cancelled (Shift)',
-    'ADMIN_OVERRIDE_SIGNUP_APPROVED': 'Admin Override: Signup Approved',
-    'ADMIN_OVERRIDE_SIGNUP_REJECTED': 'Admin Override: Signup Rejected',
-    'ADMIN_OVERRIDE_SIGNUP_CANCELLED': 'Admin Override: Signup Cancelled',
-    'ADMIN_OVERRIDE_ATTENDANCE_RECORDED': 'Admin Override: Attendance Recorded',
-    'ANNOUNCEMENT_CREATED': 'Announcement Published',
-    'ANNOUNCEMENT_UPDATED': 'Announcement Updated',
-    'ANNOUNCEMENT_DEACTIVATED': 'Announcement Deactivated',
-    'USER_ROLE_CHANGED': 'User Role Changed',
-    'USER_EMAIL_VERIFIED': 'User Email Verified',
-    'ACCOUNT_DELETION_REQUESTED': 'Deletion Request Submitted',
-    'ACCOUNT_DELETION_APPROVED': 'Deletion Request Approved',
-    'ACCOUNT_DELETION_REJECTED': 'Deletion Request Rejected',
-    'USER_ACCOUNT_DELETED': 'Account Permanently Deleted',
-    'USER_ACCOUNT_DELETE_BLOCKED': 'Account Deletion Blocked',
-    'SYSTEM_OPERATIONAL_RESET': 'Operational Data Reset',
-    'SYSTEM_COMPLETE_RESET': 'Complete System Reset',
-}
-
-APPROVED_ADMIN_ACTIONS = set(GOVERNANCE_ACTION_LABELS.keys())
-
-_ENTITY_TYPE_LABELS: dict[str, str] = {
-    'Event': 'Event',
-    'Shift': 'Shift',
-    'Zone': 'Zone',
-    'User': 'Account',
-    'Announcement': 'Announcement',
-    'Signup': 'Signup',
-    'AccountDeletionRequest': 'Deletion Request',
-    'SystemReset': 'System',
-}
-
-
-def _parse_int_id(raw_id: str | None) -> int | None:
-    if not raw_id:
-        return None
-    text = str(raw_id).strip()
-    return int(text) if text.isdigit() else None
-
-
-def _bulk_resolve_entity_names(entries: list[AuditLog]) -> dict[tuple[str, str], str]:
-    """Resolve display names for referenced AuditLog entities in bounded batch queries."""
-    ids_by_type: dict[str, set[int]] = defaultdict(set)
-    for entry in entries:
-        pk = _parse_int_id(entry.entity_id)
-        if pk is not None and entry.entity_type in {
-            'Event',
-            'Shift',
-            'Zone',
-            'User',
-            'Announcement',
-            'Signup',
-            'AccountDeletionRequest',
-        }:
-            ids_by_type[entry.entity_type].add(pk)
-
-    resolved: dict[tuple[str, str], str] = {}
-
-    if ids_by_type['Event']:
-        for obj in Event.objects.filter(pk__in=ids_by_type['Event']).only('id', 'title'):
-            resolved[('Event', str(obj.pk))] = obj.title
-
-    if ids_by_type['Shift']:
-        for obj in Shift.objects.filter(pk__in=ids_by_type['Shift']).only('id', 'title'):
-            resolved[('Shift', str(obj.pk))] = obj.title
-
-    if ids_by_type['Zone']:
-        for obj in Zone.objects.select_related('event').filter(pk__in=ids_by_type['Zone']).only(
-            'id', 'name', 'event__title'
-        ):
-            resolved[('Zone', str(obj.pk))] = f'{obj.name} ({obj.event.title})'
-
-    if ids_by_type['User']:
-        for obj in User.objects.filter(pk__in=ids_by_type['User']).only(
-            'id', 'username', 'is_deleted'
-        ):
-            resolved[('User', str(obj.pk))] = obj.display_username
-
-    if ids_by_type['Announcement']:
-        for obj in Announcement.objects.filter(pk__in=ids_by_type['Announcement']).only('id', 'title'):
-            resolved[('Announcement', str(obj.pk))] = obj.title
-
-    if ids_by_type['Signup']:
-        for obj in Signup.objects.select_related('shift', 'volunteer').filter(
-            pk__in=ids_by_type['Signup']
-        ).only('id', 'shift__title', 'volunteer__username', 'volunteer__is_deleted'):
-            resolved[('Signup', str(obj.pk))] = (
-                f'{obj.shift.title} ({obj.volunteer.display_username})'
-            )
-
-    if ids_by_type['AccountDeletionRequest']:
-        for obj in AccountDeletionRequest.objects.select_related('requester').filter(
-            pk__in=ids_by_type['AccountDeletionRequest']
-        ).only('id', 'requester__username', 'requester__first_name', 'requester__last_name', 'requester__is_deleted'):
-            resolved[('AccountDeletionRequest', str(obj.pk))] = (
-                f'#{obj.pk} ({obj.requester.display_name})'
-            )
-
-    return resolved
+# Display labels and safe entity descriptions come exclusively from audit.presentation.
+APPROVED_ADMIN_ACTIONS = frozenset({
+    'EVENT_CREATED',
+    'EVENT_UPDATED',
+    'EVENT_STATUS_CHANGED',
+    'EVENT_ORGANIZER_REASSIGNED',
+    'ZONE_CREATED',
+    'ZONE_UPDATED',
+    'ZONE_LEAD_ASSIGNED',
+    'ZONE_LEAD_CHANGED',
+    'ZONE_LEAD_REMOVED',
+    'SHIFT_CREATED',
+    'SHIFT_UPDATED',
+    'SHIFT_PUBLISHED',
+    'SHIFT_CANCELLED',
+    'SIGNUP_CREATED',
+    'SIGNUP_APPROVED',
+    'SIGNUP_REJECTED',
+    'SIGNUP_WITHDRAWN',
+    'SIGNUP_CANCELLED_BY_VOLUNTEER',
+    'SIGNUP_CANCELLED_BY_ZONE_LEAD',
+    'SIGNUP_CANCELLED_BY_SHIFT',
+    'ADMIN_OVERRIDE_SIGNUP_APPROVED',
+    'ADMIN_OVERRIDE_SIGNUP_REJECTED',
+    'ADMIN_OVERRIDE_SIGNUP_CANCELLED',
+    'ADMIN_OVERRIDE_ATTENDANCE_RECORDED',
+    'ANNOUNCEMENT_CREATED',
+    'ANNOUNCEMENT_UPDATED',
+    'ANNOUNCEMENT_DEACTIVATED',
+    'USER_ROLE_CHANGED',
+    'USER_EMAIL_VERIFIED',
+    'USER_ACCOUNT_DELETION_REQUESTED',
+    'USER_ACCOUNT_DELETION_APPROVED',
+    'USER_ACCOUNT_DELETION_REJECTED',
+    'USER_ACCOUNT_DELETED',
+    'USER_ACCOUNT_DELETE_BLOCKED',
+    'SYSTEM_OPERATIONAL_RESET',
+    'SYSTEM_COMPLETE_RESET',
+})
 
 
 def _get_priority_action_counts() -> dict[str, int]:
@@ -304,20 +219,16 @@ def _get_recent_governance_activity(*, limit: int = 8) -> list[dict]:
         .order_by('-timestamp', '-id')[:limit]
     )
     sanitized_entries = prepare_audit_entries_for_display(raw_entries)
-    resolved_names = _bulk_resolve_entity_names(sanitized_entries)
 
     activities: list[dict] = []
     for entry in sanitized_entries:
-        is_failure = entry.result == AuditLog.Result.FAILURE
         activities.append({
             'entry': entry,
-            'action_label': GOVERNANCE_ACTION_LABELS.get(
-                entry.action, entry.action.replace('_', ' ').title()
-            ),
-            'entity_label': _ENTITY_TYPE_LABELS.get(entry.entity_type, entry.entity_type),
-            'resource_name': resolved_names.get((entry.entity_type, str(entry.entity_id)), ''),
-            'result_badge_class': 'badge-cancelled' if is_failure else 'badge-published',
-            'result_label': entry.get_result_display(),
+            'action_label': entry.display_action,
+            'entity_label': entry.display_entity_type,
+            'resource_name': entry.display_entity,
+            'result_badge_class': entry.result_badge_class,
+            'result_label': entry.display_result or '—',
         })
     return activities
 

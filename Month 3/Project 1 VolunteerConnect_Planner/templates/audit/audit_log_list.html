@@ -41,14 +41,14 @@
         >
         <select name="action" class="form-input" aria-label="Filter by action">
           <option value="">All Actions</option>
-          {% for act in action_choices %}
-            <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+          {% for option in action_choices %}
+            <option value="{{ option.value }}" {% if action_filter == option.value %}selected{% endif %}>{{ option.label }}</option>
           {% endfor %}
         </select>
         <select name="entity_type" class="form-input" aria-label="Filter by entity type">
-          <option value="">All Entity Types</option>
-          {% for etype in entity_type_choices %}
-            <option value="{{ etype }}" {% if entity_type_filter == etype %}selected{% endif %}>{{ etype }}</option>
+          <option value="">All Entity Categories</option>
+          {% for option in entity_type_choices %}
+            <option value="{{ option.value }}" {% if entity_type_filter == option.value %}selected{% endif %}>{{ option.label }}</option>
           {% endfor %}
         </select>
         <select name="result" class="form-input" aria-label="Filter by result">

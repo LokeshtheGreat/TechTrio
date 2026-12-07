@@ -290,7 +290,7 @@
       {% if activities %}
         <div class="notif-list">
           {% for activity in activities %}
-            <article class="notif-item" data-audit-entry-id="{{ activity.entry.id }}">
+            <article class="notif-item">
               <div class="stack-sm">
                 <div class="table-actions">
                   <span class="badge {{ activity.result_badge_class }}">{{ activity.result_label }}</span>

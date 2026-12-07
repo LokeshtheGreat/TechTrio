@@ -11,14 +11,16 @@
     </thead>
     <tbody>
       {% for entry in entries %}
-        <tr data-audit-id="{{ entry.id }}" data-audit-result="{{ entry.result }}">
+        <tr>
           <td>{{ entry.timestamp|date:"Y-m-d H:i:s" }}</td>
           <td>
             <strong>{{ entry.display_actor }}</strong>
-            <div class="form-help">{{ entry.display_role }}</div>
+            {% if entry.display_role and entry.display_role != '—' %}
+              <div class="form-help">{{ entry.display_role }}</div>
+            {% endif %}
           </td>
           <td>
-            <code>{{ entry.action }}</code>
+            <strong>{{ entry.display_action }}</strong>
             {% if entry.display_reason %}
               <div class="form-help"><strong>Reason:</strong> {{ entry.display_reason }}</div>
             {% endif %}
@@ -27,17 +29,18 @@
             {% endif %}
           </td>
           <td>
-            <div>{{ entry.entity_type }}</div>
-            <div class="form-help">ID: {{ entry.entity_id }}</div>
+            <div>{{ entry.display_entity }}</div>
+            <div class="form-help">{{ entry.display_entity_type }}</div>
           </td>
           <td>
-            <span class="badge {% if entry.result == 'SUCCESS' %}badge-published{% else %}badge-rejected{% endif %}">
-              {{ entry.get_result_display }}
-            </span>
+            {% if entry.display_result %}
+              <span class="badge {{ entry.result_badge_class }}">{{ entry.display_result }}</span>
+            {% else %}
+              <span class="badge badge-draft">&mdash;</span>
+            {% endif %}
           </td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
-</div>
 </div>

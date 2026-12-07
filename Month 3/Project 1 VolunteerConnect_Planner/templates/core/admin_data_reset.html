@@ -151,7 +151,7 @@
                 <tr>
                   <td>{{ entry.timestamp|date:"Y-m-d H:i:s" }} IST</td>
                   <td><strong>{{ entry.display_action }}</strong></td>
-                  <td>{{ entry.display_actor }}{% if entry.display_role %} ({{ entry.display_role }}){% endif %}</td>
+                  <td>{{ entry.display_actor }}{% if entry.display_role and entry.display_role != '—' %} ({{ entry.display_role }}){% endif %}</td>
                   <td>
                     {% if entry.display_result %}
                       <span class="badge {{ entry.result_badge_class }}">

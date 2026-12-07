@@ -16,6 +16,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.models import User
 from audit.models import AuditLog
+from audit.presentation import prepare_audit_entries_for_display
 from audit.services import SYSTEM_RESET_ENTITY_TYPE, record_failed_audit_log
 from core.forms import SystemResetConfirmForm
 from core.permissions import get_dashboard_url_name, role_required
@@ -221,8 +222,9 @@ def _apply_validation_error_to_form(form: SystemResetConfirmForm, exc: Validatio
 def admin_data_reset_overview_view(request):
     """Admin-only System Management -> Data Reset overview page."""
     counts = get_system_reset_preview_counts(actor=request.user)
-    recent_resets = (
+    recent_resets = prepare_audit_entries_for_display(
         AuditLog.objects.filter(entity_type=SYSTEM_RESET_ENTITY_TYPE)
+        .select_related('actor')
         .order_by('-timestamp', '-id')[:10]
     )
     return render(request, 'core/admin_data_reset.html', {
