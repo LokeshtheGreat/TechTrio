@@ -72,7 +72,7 @@
       </section>
 
       <!-- Card B: Complete System Reset -->
-      <section class="card" style="border-top: 4px solid var(--danger); background-color: #FFFBFB; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+      <section class="card" style="border-top: 4px solid var(--danger); background-color: var(--danger-surface); display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
         <div class="stack-md">
           <div class="card-header" style="margin-bottom: 0;">
             <div>
@@ -150,14 +150,18 @@
               {% for entry in recent_resets %}
                 <tr>
                   <td>{{ entry.timestamp|date:"Y-m-d H:i:s" }} IST</td>
-                  <td><code>{{ entry.action }}</code></td>
-                  <td>{{ entry.actor_username_snapshot|default:"system" }} ({{ entry.actor_role_snapshot|default:"-" }})</td>
+                  <td><strong>{{ entry.display_action }}</strong></td>
+                  <td>{{ entry.display_actor }}{% if entry.display_role %} ({{ entry.display_role }}){% endif %}</td>
                   <td>
-                    <span class="badge {% if entry.result == 'SUCCESS' %}badge-confirmed{% else %}badge-rejected{% endif %}">
-                      {{ entry.get_result_display }}
-                    </span>
+                    {% if entry.display_result %}
+                      <span class="badge {{ entry.result_badge_class }}">
+                        {{ entry.display_result }}
+                      </span>
+                    {% else %}
+                      <span class="form-help">&mdash;</span>
+                    {% endif %}
                   </td>
-                  <td>{{ entry.details|default:entry.reason }}</td>
+                  <td>{{ entry.display_details|default:entry.display_reason|default:"—" }}</td>
                 </tr>
               {% endfor %}
             </tbody>

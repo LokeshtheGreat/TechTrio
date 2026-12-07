@@ -13,10 +13,10 @@ services:
     name: volunteerconnect
     runtime: python
     plan: free
-    rootDir: "Month 3/Project 1 volunteer_connect"
+    rootDir: "Month 3/Project 1 VolunteerConnect_Planner"
     buildFilter:
       paths:
-        - "Month 3/Project 1 volunteer_connect/**"
+        - "Month 3/Project 1 VolunteerConnect_Planner/**"
     buildCommand: >-
       pip install --upgrade pip &&
       pip install -r requirements.txt &&

@@ -23,7 +23,109 @@ window.addEventListener('pageshow', function (event) {
   window.location.replace(window.location.href);
 });
 
+/* ── Theme Switching (persisted, no pre-paint flash) ─────────────────── */
+(function () {
+  var THEME_STORAGE_KEY = 'vc-theme';
+
+  function readTheme() {
+    try {
+      return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+    } catch (err) {
+      return 'light';
+    }
+  }
+
+  function syncThemeControls(theme) {
+    var isDark = theme === 'dark';
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+      btn.setAttribute('title', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+      var label = btn.querySelector('[data-theme-toggle-label]');
+      if (label) label.textContent = isDark ? 'Light' : 'Dark';
+    });
+  }
+
+  function applyTheme(theme) {
+    var next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    syncThemeControls(next);
+  }
+
+  function persistTheme(theme) {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch (err) {
+      // Theme still applies for this page view when storage is unavailable.
+    }
+  }
+
+  window.vcApplyTheme = applyTheme;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    applyTheme(document.documentElement.getAttribute('data-theme') || readTheme());
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        persistTheme(next);
+        applyTheme(next);
+      });
+    });
+  });
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === THEME_STORAGE_KEY) {
+      applyTheme(event.newValue === 'dark' ? 'dark' : 'light');
+    }
+  });
+})();
+
+/* ── Password visibility toggles ────────────────────────────────────── */
+const PASSWORD_EYE_ICON = '<svg data-password-icon="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+const PASSWORD_EYE_OFF_ICON = '<svg data-password-icon="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"></path><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"></path><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"></path><path d="m2 2 20 20"></path></svg>';
+
+function initPasswordToggles(root) {
+  // Pages that already provide their own checkbox control keep that control only.
+  if (document.querySelector('[data-password-visibility-toggle]')) return;
+  const scope = root && root.querySelectorAll ? root : document;
+  scope.querySelectorAll('input[type="password"]').forEach(function (input) {
+    if (input.dataset.passwordToggleBound === 'true') return;
+    if (input.closest('[data-password-no-toggle]')) return;
+    if (!input.parentNode) return;
+    input.dataset.passwordToggleBound = 'true';
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'password-field';
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'password-toggle';
+    btn.setAttribute('aria-label', 'Show password');
+    btn.setAttribute('title', 'Show password');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = PASSWORD_EYE_ICON + PASSWORD_EYE_OFF_ICON;
+    btn.addEventListener('click', function (event) {
+      event.preventDefault();
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+      btn.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+      btn.setAttribute('title', reveal ? 'Hide password' : 'Show password');
+      wrapper.classList.toggle('is-revealed', reveal);
+    });
+    wrapper.appendChild(btn);
+  });
+}
+
+window.vcInitPasswordToggles = initPasswordToggles;
+
+/* Initialize password toggles on DOM load */
 document.addEventListener('DOMContentLoaded', function () {
+  initPasswordToggles(document);
+
+  /* ── Sidebar open/close (hamburger, close button, backdrop) ── */
   const sidebar = document.getElementById('app-sidebar');
   const openBtn = document.getElementById('mobile-menu-btn');
   const closeBtn = document.getElementById('sidebar-close-btn');
@@ -45,6 +147,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
   if (backdrop) backdrop.addEventListener('click', closeSidebar);
 
+  /* ── Dismiss alerts ────────────────────────────────────── */
   document.querySelectorAll('[data-dismiss-alert]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       const alert = btn.closest('.alert');
@@ -52,6 +155,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
+  /* ── Bind confirm forms ────────────────────────────────────── */
   function bindConfirmForms(root) {
     (root || document).querySelectorAll('form[data-confirm]').forEach(function (form) {
       if (form.dataset.confirmBound === 'true') return;
@@ -66,6 +170,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   bindConfirmForms(document);
 
+  /* ── Single-submit form protection ────────────────────────────────────── */
   document.querySelectorAll('form[data-single-submit-form]').forEach(function (form) {
     form.addEventListener('submit', function (event) {
       if (form.dataset.submitted === 'true') {
@@ -84,9 +189,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  // A page restored from the back/forward cache keeps the disabled button and the
-  // submitted flag, which would leave the form permanently stuck. Re-enable it so
-  // a failed or abandoned submission can be retried.
+  /* A page restored from the back/forward cache keeps the disabled button and the
+     submitted flag, which would leave the form permanently stuck. Re-enable it so
+     a failed or abandoned submission can be retried. */
   window.addEventListener('pageshow', function (event) {
     if (!event.persisted) return;
     document.querySelectorAll('form[data-single-submit-form]').forEach(function (form) {
@@ -99,28 +204,6 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   });
-
-  function updateGlobalNotificationBadges(count) {
-    if (typeof count !== 'number') return;
-    document.querySelectorAll('[data-global-notif-badge]').forEach(function (badge) {
-      badge.textContent = String(count);
-      if (count > 0) {
-        badge.hidden = false;
-        badge.style.display = 'inline-flex';
-      } else {
-        badge.hidden = true;
-        badge.style.display = 'none';
-      }
-    });
-    const centreCountEl = document.querySelector('[data-centre-unread-count]');
-    if (centreCountEl) {
-      centreCountEl.textContent = String(count);
-    }
-    const markAllBtn = document.querySelector('[data-mark-all-btn]');
-    if (markAllBtn) {
-      markAllBtn.disabled = count <= 0;
-    }
-  }
 
   /* Automatic Filtering & 5-Second AJAX Live Polling */
   const filterForm = document.querySelector('[data-live-filter-form]');
@@ -263,6 +346,7 @@ document.addEventListener('DOMContentLoaded', function () {
             resultsContainer.innerHTML = data.html;
             lastRenderedHtml = data.html;
             bindConfirmForms(resultsContainer);
+            initPasswordToggles(resultsContainer);
           }
         }
 
@@ -338,9 +422,7 @@ document.addEventListener('DOMContentLoaded', function () {
         event.preventDefault();
         if (debounceTimer) clearTimeout(debounceTimer);
         applyFilterAndPushUrl(true);
-      });
-
-      const resetBtn = filterForm.querySelector('[data-filter-reset]');
+      });const resetBtn = filterForm.querySelector('[data-filter-reset]');
       if (resetBtn) {
         resetBtn.addEventListener('click', function (event) {
           event.preventDefault();
@@ -457,27 +539,27 @@ document.addEventListener('DOMContentLoaded', function () {
 
     scheduleNextGlobalPoll();
   }
+});
 
-  document.querySelectorAll('[data-turnstile-retry]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var wrap = btn.closest('[data-turnstile-container]');
-      var widget = wrap ? wrap.querySelector('.cf-turnstile') : null;
-      window.vcTurnstileSetFeedback('Refreshing security check...', false, false);
-      if (window.turnstile && typeof window.turnstile.reset === 'function') {
-        try {
-          if (widget) {
-            window.turnstile.reset(widget);
-          } else {
-            window.turnstile.reset();
-          }
-          window.vcTurnstileSetFeedback('', false, false);
-          return;
-        } catch (err) {
-          // Fall through to helpful user prompt if widget reset fails.
+document.querySelectorAll('[data-turnstile-retry]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var wrap = btn.closest('[data-turnstile-container]');
+    var widget = wrap ? wrap.querySelector('.cf-turnstile') : null;
+    window.vcTurnstileSetFeedback('Refreshing security check...', false, false);
+    if (window.turnstile && typeof window.turnstile.reset === 'function') {
+      try {
+        if (widget) {
+          window.turnstile.reset(widget);
+        } else {
+          window.turnstile.reset();
         }
+        window.vcTurnstileSetFeedback('', false, false);
+        return;
+      } catch (err) {
+        // Fall through to helpful user prompt if widget reset fails.
       }
-      window.vcTurnstileSetFeedback('Verification widget could not be reset automatically. Please reload the page and try again.', true, true);
-    });
+    }
+    window.vcTurnstileSetFeedback('Verification widget could not be reset automatically. Please reload the page and try again.', true, true);
   });
 });
 
@@ -515,3 +597,25 @@ window.vcTurnstileOnExpired = function () {
 window.vcTurnstileOnError = function () {
   window.vcTurnstileSetFeedback('Security check could not load or verify. Please retry below.', true, true);
 };
+
+function updateGlobalNotificationBadges(count) {
+  if (typeof count !== 'number') return;
+  document.querySelectorAll('[data-global-notif-badge]').forEach(function (badge) {
+    badge.textContent = String(count);
+    if (count > 0) {
+      badge.hidden = false;
+      badge.style.display = 'inline-flex';
+    } else {
+      badge.hidden = true;
+      badge.style.display = 'none';
+    }
+  });
+  const centreCountEl = document.querySelector('[data-centre-unread-count]');
+  if (centreCountEl) {
+    centreCountEl.textContent = String(count);
+  }
+  const markAllBtn = document.querySelector('[data-mark-all-btn]');
+  if (markAllBtn) {
+    markAllBtn.disabled = count <= 0;
+  }
+}

@@ -12,6 +12,11 @@
 
   {% if user.is_authenticated %}
     <div class="header-right">
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme" aria-pressed="false" title="Switch to dark theme">
+        <svg data-theme-icon="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+        <svg data-theme-icon="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+        <span class="theme-toggle-label" data-theme-toggle-label>Dark</span>
+      </button>
       <a
         href="{% url 'core:notification_centre' %}"
         class="notif-header-pill {% if request.resolver_match.url_name == 'notification_centre' or 'announcement' in request.resolver_match.url_name or request.resolver_match.url_name == 'zone_lead_announcements' or request.resolver_match.url_name == 'volunteer_announcements' %}is-active{% endif %}"
