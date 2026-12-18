@@ -64,6 +64,14 @@ def create_app(config_object: type[BaseConfig] | None = None) -> Flask:
         engine_options.setdefault("pool_recycle", int(app.config.get("DB_POOL_RECYCLE_SECONDS") or 300))
         engine_options.setdefault("pool_size", int(app.config.get("DB_POOL_SIZE") or 5))
         engine_options.setdefault("max_overflow", int(app.config.get("DB_MAX_OVERFLOW") or 5))
+        connect_args = dict(engine_options.get("connect_args") or {})
+        connect_args.setdefault("connect_timeout", int(app.config.get("DB_CONNECT_TIMEOUT_SECONDS") or 10))
+        if not is_testing:
+            connect_args.setdefault("keepalives", 1)
+            connect_args.setdefault("keepalives_idle", 30)
+            connect_args.setdefault("keepalives_interval", 10)
+            connect_args.setdefault("keepalives_count", 5)
+        engine_options["connect_args"] = connect_args
     else:
         engine_options.pop("pool_size", None)
         engine_options.pop("max_overflow", None)
@@ -195,5 +203,8 @@ def _register_cli(app: Flask) -> None:
         interval = float(app.config.get("OUTBOX_POLL_INTERVAL_SECONDS", 0.5))
         click.echo("Starting EventSync outbox relay...")
         while True:
-            dispatch_unpublished_outbox(limit=100)
+            try:
+                dispatch_unpublished_outbox(limit=100)
+            finally:
+                db.session.remove()
             time.sleep(interval)

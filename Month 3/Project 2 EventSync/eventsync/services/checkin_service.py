@@ -101,6 +101,7 @@ def submit_checkin(*, volunteer_id: int, raw_token: str) -> dict:
     # Non-locking discovery lookup to identify session_id before acquiring locks in strict global hierarchy
     tok_lookup = db.session.scalar(select(CheckinToken).where(CheckinToken.token_hash == digest))
     if tok_lookup is None:
+        db.session.rollback()
         record_rejected_audit(
             actor_user_id=volunteer_id,
             actor_role="volunteer",

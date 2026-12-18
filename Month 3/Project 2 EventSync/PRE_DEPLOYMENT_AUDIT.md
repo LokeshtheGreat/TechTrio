@@ -111,7 +111,13 @@ Using the isolated EventSync repository root (`D:/TechTrio/Month 3/Project 2 Eve
 - `SECRET_KEY` (random 64+ chars)
 - `DATABASE_URL` (targeting `eventsync_prod` with `?sslmode=require`, direct/session mode)
 - `EXPECTED_DATABASE_NAME=eventsync_prod`
-- `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_RECYCLE_SECONDS`
+- `DB_POOL_SIZE` (`2`), `DB_MAX_OVERFLOW` (`2`), `DB_POOL_RECYCLE_SECONDS` (`300`)
+
+#### Maximum Connection Budget (Current Production Configuration)
+- **Dedicated `LISTEN` connection:** `1` unpooled `psycopg2` connection per Render worker (`--workers 1`).
+- **SQLAlchemy `QueuePool`:** `DB_POOL_SIZE=2` base connections + `DB_MAX_OVERFLOW=2` overflow connections.
+- **Peak per Render worker:** `5` total PostgreSQL connections (`1` LISTEN + `2` pool + `2` overflow).
+- **Two-instance deployment overlap:** Potentially `10` total EventSync connections concurrently during rolling cutover on the shared Aiven `max_connections=20` tier (prior to any pre-deploy step, Alembic runs `1` short-lived `NullPool` migration connection).
 - `CORS_ALLOWED_ORIGINS` (exact `https://` Vercel frontend origin(s), no `*`, no trailing slash)
 - `FRONTEND_BASE_URL` (exact `https://` Vercel frontend origin, no trailing slash)
 - `SESSION_COOKIE_HTTPONLY=true`

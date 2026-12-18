@@ -3,6 +3,7 @@ from __future__ import annotations
 from flask import Blueprint, g, jsonify, request
 
 from eventsync.auth import auth_required
+from eventsync.extensions import db
 from eventsync.schemas import (
     AssignVolunteerRequest,
     CreateEventRequest,
@@ -329,8 +330,10 @@ def event_stats(event_id: int):
 @organizer_bp.post("/users/<int:user_id>/deactivate")
 @auth_required(role="organizer")
 def deactivate_user(user_id: int):
+    actor_id = g.current_user.id
+    db.session.rollback()
     record_rejected_audit(
-        actor_user_id=g.current_user.id,
+        actor_user_id=actor_id,
         actor_role="organizer",
         action="USER_SUSPEND",
         entity_type="user",
@@ -347,8 +350,10 @@ def deactivate_user(user_id: int):
 @organizer_bp.post("/users/<int:user_id>/roles/<string:role>/revoke")
 @auth_required(role="organizer")
 def revoke_role(user_id: int, role: str):
+    actor_id = g.current_user.id
+    db.session.rollback()
     record_rejected_audit(
-        actor_user_id=g.current_user.id,
+        actor_user_id=actor_id,
         actor_role="organizer",
         action="USER_ROLE_REVOKE",
         entity_type="user_role",

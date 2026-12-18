@@ -382,6 +382,7 @@ def get_user_detail(*, admin_id: int, target_user_id: int) -> dict:
 def suspend_user_account(*, admin_id: int, target_user_id: int) -> dict:
     """Administrator-only account suspension maintaining is_active/suspended_at & last-admin invariants."""
     if admin_id == target_user_id:
+        db.session.rollback()
         record_rejected_audit(
             actor_user_id=admin_id,
             actor_role="admin",
@@ -547,6 +548,7 @@ def revoke_user_role(*, admin_id: int, target_user_id: int, role: str) -> dict:
         raise AppError("VALIDATION_ERROR", "Invalid workspace role specified.", status_code=422)
 
     if admin_id == target_user_id and cleaned_role == "admin":
+        db.session.rollback()
         record_rejected_audit(
             actor_user_id=admin_id,
             actor_role="admin",

@@ -63,6 +63,7 @@ def signup_participant(*, email: str, password: str, full_name: str) -> dict:
     normalized_email = email.strip().lower()
     existing = db.session.scalar(select(User).where(func.lower(User.email) == normalized_email))
     if existing is not None:
+        db.session.rollback()
         record_rejected_audit(
             actor_user_id=None,
             actor_role="participant",
@@ -369,34 +370,40 @@ def login_user(*, email: str, password: str, requested_role: str | None = None) 
     normalized_email = email.strip().lower()
     user = db.session.scalar(select(User).where(func.lower(User.email) == normalized_email))
     if user is None or not verify_password(password, user.password_hash):
+        uid = user.id if user else None
+        db.session.rollback()
         record_rejected_audit(
-            actor_user_id=user.id if user else None,
+            actor_user_id=uid,
             actor_role=None,
             action="AUTH_LOGIN",
             entity_type="user",
-            entity_id=user.id if user else None,
+            entity_id=uid,
             reason_code="INVALID_CREDENTIALS",
         )
         raise AppError("INVALID_CREDENTIALS", "Incorrect email address or password.", status_code=401)
 
     if not user.is_active:
+        uid = user.id
+        db.session.rollback()
         record_rejected_audit(
-            actor_user_id=user.id,
+            actor_user_id=uid,
             actor_role=None,
             action="AUTH_LOGIN",
             entity_type="user",
-            entity_id=user.id,
+            entity_id=uid,
             reason_code="ACCOUNT_INACTIVE",
         )
         raise AppError("ACCOUNT_INACTIVE", "This account has been suspended or disabled.", status_code=403)
 
     if user.email_verified_at is None:
+        uid = user.id
+        db.session.rollback()
         record_rejected_audit(
-            actor_user_id=user.id,
+            actor_user_id=uid,
             actor_role="participant",
             action="AUTH_LOGIN",
             entity_type="user",
-            entity_id=user.id,
+            entity_id=uid,
             reason_code="ACCOUNT_NOT_ACTIVATED",
         )
         raise AppError(
@@ -411,23 +418,27 @@ def login_user(*, email: str, password: str, requested_role: str | None = None) 
         ).all()
     )
     if not active_roles:
+        uid = user.id
+        db.session.rollback()
         record_rejected_audit(
-            actor_user_id=user.id,
+            actor_user_id=uid,
             actor_role=None,
             action="AUTH_LOGIN",
             entity_type="user",
-            entity_id=user.id,
+            entity_id=uid,
             reason_code="NO_ACTIVE_ROLES",
         )
         raise AppError("FORBIDDEN", "No active workspace permissions are assigned to this account.", status_code=403)
 
     if requested_role is not None and requested_role not in active_roles:
+        uid = user.id
+        db.session.rollback()
         record_rejected_audit(
-            actor_user_id=user.id,
+            actor_user_id=uid,
             actor_role=resolve_acting_role(set(active_roles)),
             action="AUTH_LOGIN",
             entity_type="user",
-            entity_id=user.id,
+            entity_id=uid,
             reason_code="ROLE_NOT_ACTIVE",
             new_state={"requested_role": requested_role},
         )

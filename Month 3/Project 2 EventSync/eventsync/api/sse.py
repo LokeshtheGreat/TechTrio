@@ -7,6 +7,7 @@ from flask import Blueprint, Response, current_app, g, request, stream_with_cont
 
 from eventsync.auth import auth_required
 from eventsync.errors import AppError
+from eventsync.extensions import db
 from eventsync.models.types import utcnow
 from eventsync.services.outbox_service import (
     SSESubscriber,
@@ -37,12 +38,19 @@ def _stream_response(
     session_id: int | None = None,
     once: bool = False,
 ) -> Response:
-    if not verify_stream_authorization(
-        scope_type=scope_type,
-        user_id=user_id,
-        event_id=event_id,
-        session_id=session_id,
-    ):
+    try:
+        authorized = verify_stream_authorization(
+            scope_type=scope_type,
+            user_id=user_id,
+            event_id=event_id,
+            session_id=session_id,
+        )
+    finally:
+        # Release the outer request session opened by @auth_required and initial stream
+        # authorization before entering the long-lived stream_with_context generator.
+        db.session.remove()
+
+    if not authorized:
         raise AppError("FORBIDDEN", "You are not authorized to subscribe to this live stream.", status_code=403)
 
     retry_ms = int(current_app.config.get("SSE_RETRY_MS", 3000))
@@ -66,12 +74,15 @@ def _stream_response(
                 retry_ms=retry_ms,
             )
             with app.app_context():
-                snapshot = build_authoritative_snapshot(
-                    scope_type=scope_type,
-                    user_id=user_id,
-                    event_id=event_id,
-                    session_id=session_id,
-                )
+                try:
+                    snapshot = build_authoritative_snapshot(
+                        scope_type=scope_type,
+                        user_id=user_id,
+                        event_id=event_id,
+                        session_id=session_id,
+                    )
+                finally:
+                    db.session.remove()
             yield _format_sse("snapshot", snapshot, event_id=str(snapshot["latest_outbox_id"]))
 
             if once:
@@ -86,12 +97,15 @@ def _stream_response(
                     yield _format_sse(msg["event"], msg["data"], event_id=msg.get("id"))
                 except queue.Empty:
                     with app.app_context():
-                        still_ok = verify_stream_authorization(
-                            scope_type=scope_type,
-                            user_id=user_id,
-                            event_id=event_id,
-                            session_id=session_id,
-                        )
+                        try:
+                            still_ok = verify_stream_authorization(
+                                scope_type=scope_type,
+                                user_id=user_id,
+                                event_id=event_id,
+                                session_id=session_id,
+                            )
+                        finally:
+                            db.session.remove()
                     if not still_ok:
                         yield _format_sse(
                             "connection_status",
@@ -108,6 +122,7 @@ def _stream_response(
                     )
         finally:
             broker.unregister(subscriber)
+            db.session.remove()
 
     return Response(
         stream_with_context(_generate()),

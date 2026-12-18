@@ -88,6 +88,7 @@ def create_role_invitation(
     cleaned_target_role = (target_role or "").strip().lower()
 
     if cleaned_target_role == "admin":
+        db.session.rollback()
         record_rejected_audit(
             actor_user_id=inviter_id,
             actor_role=acting_role,
@@ -103,6 +104,7 @@ def create_role_invitation(
 
     allowed_targets = _ALLOWED_INVITE_MATRIX.get(acting_role, ())
     if cleaned_target_role not in allowed_targets:
+        db.session.rollback()
         record_rejected_audit(
             actor_user_id=inviter_id,
             actor_role=acting_role,

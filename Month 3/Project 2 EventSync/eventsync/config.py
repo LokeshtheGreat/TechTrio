@@ -207,6 +207,7 @@ class BaseConfig:
     DB_POOL_SIZE = _env_int("DB_POOL_SIZE", 5) or 5
     DB_MAX_OVERFLOW = _env_int("DB_MAX_OVERFLOW", 5) or 5
     DB_POOL_RECYCLE_SECONDS = _env_int("DB_POOL_RECYCLE_SECONDS", 300) or 300
+    DB_CONNECT_TIMEOUT_SECONDS = _env_int("DB_CONNECT_TIMEOUT_SECONDS", 10) or 10
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": True,
         "pool_recycle": DB_POOL_RECYCLE_SECONDS,
