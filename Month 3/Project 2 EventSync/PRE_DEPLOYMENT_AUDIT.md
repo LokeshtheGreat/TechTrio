@@ -138,10 +138,10 @@ Using the isolated EventSync repository root (`D:/TechTrio/Month 3/Project 2 Eve
 - **Install Command:** `npm ci`
 - **Build Command:** `npm run build` *(`tsc -b && vite build`)*
 - **Output Directory:** `dist`
-- **SPA Routing:** Configured via `frontend/vercel.json` (`/(.*)` -> `/index.html`).
+- **SPA Routing & API Proxy:** Configured via `frontend/vercel.json` (`/api/v1/:path*` -> `https://techtrio-i6ha.onrender.com/api/v1/:path*` before `/(.*)` -> `/index.html`).
 
 ### Required Vercel Environment Variables
-- `VITE_API_BASE_URL=https://<your-render-service-host>/api/v1` *(only frontend env var; no backend secrets in Vercel)*
+- `VITE_API_BASE_URL=/api/v1` *(same-origin Vercel proxy path; only frontend env var; no backend secrets in Vercel)*
 
 ---
 
