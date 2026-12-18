@@ -1,0 +1,417 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Participant: My Registrations &amp; Check-In Token — EventSync</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#006A63',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#99EFE5',
+        'light-on-secondary-container': '#003733',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FB',
+        'light-on-background': '#191C1E',
+        'light-surface': '#F7F9FB',
+        'light-surface-dim': '#D8DADC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F6',
+        'light-surface-container': '#ECEEF0',
+        'light-surface-container-high': '#E6E8EA',
+        'light-surface-container-highest': '#E0E3E5',
+        'light-on-surface': '#191C1E',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2D3133',
+        'light-inverse-on-surface': '#EFF1F3',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#80D5CB',
+        'dark-on-secondary': '#003733',
+        'dark-secondary-container': '#007068',
+        'dark-on-secondary-container': '#9AF0E5',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFFFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101415',
+        'dark-on-background': '#E0E3E5',
+        'dark-surface': '#101415',
+        'dark-surface-dim': '#101415',
+        'dark-surface-bright': '#363A3B',
+        'dark-surface-container-lowest': '#0B0F10',
+        'dark-surface-container-low': '#191C1E',
+        'dark-surface-container': '#1D2022',
+        'dark-surface-container-high': '#272A2C',
+        'dark-surface-container-highest': '#323537',
+        'dark-on-surface': '#E0E3E5',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E0E3E5',
+        'dark-inverse-on-surface': '#2D3133',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Geist:wght@400;500;600&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Participant Application Shell (Desktop + Mobile Drawer + Authorized Workspace Switcher) -->
+  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-4">
+      <div class="flex items-center gap-3 sm:gap-6">
+        <button type="button" id="open-mobile-nav" aria-label="Open navigation menu" class="md:hidden p-2 rounded border border-light-outline-variant text-light-on-surface shrink-0 cursor-pointer">
+          <span class="material-symbols-outlined text-[20px]">menu</span>
+        </button>
+        <a href="#" class="flex items-center gap-2 text-light-on-surface">
+          <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync_alt</span>
+          </span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md tracking-tight">EventSync</span>
+        </a>
+        <nav aria-label="Participant navigation" class="hidden md:flex items-center gap-1">
+          <a href="#" class="px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
+            <span data-design-text-token="label-lg">Discover Sessions</span>
+          </a>
+          <a href="#" class="px-3 py-1.5 rounded bg-light-surface-variant text-light-primary font-label text-label-lg">
+            <span data-design-text-token="label-lg">My Registrations</span>
+          </a>
+          <a href="#" class="px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
+            <span data-design-text-token="label-lg">Attendance History</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Authorized Workspace Switcher (Shown when holding >1 role) -->
+        <div class="hidden sm:flex items-center">
+          <label for="part-workspace-switcher-desktop" class="sr-only">Switch authorized workspace</label>
+          <select id="part-workspace-switcher-desktop" class="rounded border border-light-outline-variant bg-light-surface-container-low px-2.5 py-1.5 font-label text-label-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            <option value="participant" selected>Workspace: Participant Portal (Current)</option>
+          </select>
+        </div>
+
+        <!-- Live SSE Status Indicator -->
+        <div class="hidden lg:flex items-center gap-2 pl-2 border-l border-light-outline-variant">
+          <!-- COMPONENT: badge-success -->
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Live · Connected</span>
+          </span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">10:05:12 UTC</span>
+        </div>
+
+        <div class="flex items-center gap-2 pl-2 sm:pl-3 border-l border-light-outline-variant">
+          <div class="text-right hidden sm:block">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Alice Rao</p>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Participant</p>
+          </div>
+          <button type="button" aria-label="Sign out" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]">logout</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" hidden role="dialog" aria-modal="true" aria-label="Participant navigation" class="fixed inset-0 z-40 md:hidden flex">
+    <div data-drawer-backdrop class="fixed inset-0 bg-light-on-surface/40"></div>
+    <aside class="relative z-50 w-72 max-w-[85vw] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col h-full">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-light-outline-variant">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">sync_alt</span></span>
+          <div><span class="font-headline text-headline-md block leading-none">EventSync</span><span class="font-label text-label-sm text-light-primary">Participant Portal</span></div>
+        </div>
+        <button type="button" data-drawer-close aria-label="Close navigation menu" class="p-1.5 rounded hover:bg-light-surface-container-low text-light-on-surface-variant cursor-pointer"><span class="material-symbols-outlined text-[20px]">close</span></button>
+      </div>
+      <nav class="flex-1 p-3 flex flex-col gap-1 overflow-y-auto">
+        <a href="#" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">Discover Sessions</a>
+        <a href="#" class="px-3 py-2 rounded bg-light-surface-variant text-light-primary font-label text-label-lg">My Registrations</a>
+        <a href="#" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">Attendance History</a>
+      </nav>
+      <div class="p-3 border-t border-light-outline-variant flex flex-col gap-2">
+        <label for="part-workspace-switcher-mobile" class="font-label text-label-sm text-light-on-surface-variant">Authorized Workspaces</label>
+        <select id="part-workspace-switcher-mobile" class="w-full rounded border border-light-outline-variant bg-light-surface-container-low px-2.5 py-2 font-label text-label-sm text-light-on-surface">
+          <option value="participant" selected>Workspace: Participant Portal (Current)</option>
+        </select>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <div><p class="font-label text-label-sm text-light-on-surface">Alice Rao</p><p class="font-body text-body-sm text-light-on-surface-variant">Participant</p></div>
+          <button type="button" aria-label="Sign out" class="p-1.5 rounded hover:bg-light-surface-container-low text-light-on-surface-variant cursor-pointer"><span class="material-symbols-outlined text-[18px]">logout</span></button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+    <!-- Page Title -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">My Registrations</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant mt-0.5">
+          Manage your individual session seats, cancellation deadlines, and rotating check-in tokens.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Browse More Sessions</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2-Column Split: Registrations List + Active Check-In Pass -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Registrations List -->
+      <section aria-labelledby="reg-list-heading" class="lg:col-span-7 flex flex-col gap-4">
+        <h2 id="reg-list-heading" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">
+          Winter Systems Summit (2 Confirmed, 1 Cancelled)
+        </h2>
+
+        <!-- Registration 103: Confirmed + Pending Correction -->
+        <article class="bg-light-surface-container-lowest border-2 border-light-primary rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">REG-7C88A9D10E22</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-success-container text-on-success-container">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Confirmed</span>
+                </span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Pending Correction</span>
+                </span>
+              </div>
+              <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface mt-1.5">SSE &amp; Outbox Patterns</h3>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant mt-0.5 tabular-nums">11:00 – 12:00 UTC · Room 206</p>
+            </div>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-surface-variant text-light-primary">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">qr_code_2</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Pass Selected</span>
+            </span>
+          </div>
+
+          <!-- Cancellation Blocked Explanation -->
+          <div class="p-2.5 rounded bg-warning-container text-on-warning-container flex items-start gap-2">
+            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">lock</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">
+              Cancellation blocked: An attendance correction request is pending organizer review.
+            </span>
+          </div>
+
+          <footer class="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Cancel cutoff: 10:00 UTC</span>
+            <button type="button" disabled class="px-3 py-1.5 rounded bg-light-surface-container-high text-light-on-surface-variant border border-light-outline-variant opacity-60 cursor-not-allowed">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Cancel Registration</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Registration 101: Confirmed + Checked In -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">REG-9F12A4C80E11</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-success-container text-on-success-container">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Checked In (Volunteer Scan)</span>
+                </span>
+              </div>
+              <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface mt-1.5">Postgres Locking Lab</h3>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant mt-0.5 tabular-nums">10:00 – 11:00 UTC · Room 204</p>
+            </div>
+            <button type="button" class="px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low cursor-pointer">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">View Details</span>
+            </button>
+          </div>
+          <footer class="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+              Cancellation unavailable after active check-in.
+            </span>
+            <button type="button" disabled class="px-3 py-1.5 rounded bg-light-surface-container-high text-light-on-surface-variant border border-light-outline-variant opacity-60 cursor-not-allowed">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Checked In</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Registration 102: Cancelled Historical Row -->
+        <article class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">REG-1B22D3E45F66</span>
+                <!-- COMPONENT: badge-status -->
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2 py-0.5 rounded-sm bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Cancelled</span>
+                </span>
+              </div>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface mt-1.5">SSE &amp; Outbox Patterns (Prior Booking)</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Historical record preserved · Seat released</p>
+            </div>
+            <button type="button" class="px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container cursor-pointer">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Re-register</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Right: Check-In Token Display & Refresh -->
+      <aside aria-labelledby="pass-heading" class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-5">
+        <div class="flex items-start justify-between gap-3 border-b border-light-outline-variant pb-4">
+          <div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary uppercase tracking-wide">Active Check-In Pass</span>
+            <h2 id="pass-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface mt-0.5">SSE &amp; Outbox Patterns</h2>
+          </div>
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-success-container text-on-success-container tabular-nums">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">timer</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">11m 42s</span>
+          </span>
+        </div>
+
+        <!-- Persistent Registration Code vs Rotating Token -->
+        <div class="bg-light-surface-container-low border border-light-outline-variant rounded p-3 flex items-center justify-between gap-2">
+          <div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Persistent Registration Code (Receipt ID)</p>
+            <p data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface mt-0.5 tabular-nums">REG-7C88A9D10E22</p>
+          </div>
+          <button type="button" aria-label="Copy registration code" class="p-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]">content_copy</span>
+          </button>
+        </div>
+
+        <!-- Rotating QR & Token Display -->
+        <div class="flex flex-col items-center gap-4 py-4 border border-dashed border-light-outline-variant rounded-md bg-light-surface">
+          <!-- Crisp SVG QR Representation -->
+          <div class="p-3 bg-light-surface-container-lowest border border-light-outline-variant rounded" aria-label="QR check-in code">
+            <svg width="144" height="144" viewBox="0 0 24 24" fill="none" class="text-light-on-surface" aria-hidden="true">
+              <rect x="2" y="2" width="7" height="7" stroke="currentColor" stroke-width="2"></rect>
+              <rect x="4" y="4" width="3" height="3" fill="currentColor"></rect>
+              <rect x="15" y="2" width="7" height="7" stroke="currentColor" stroke-width="2"></rect>
+              <rect x="17" y="4" width="3" height="3" fill="currentColor"></rect>
+              <rect x="2" y="15" width="7" height="7" stroke="currentColor" stroke-width="2"></rect>
+              <rect x="4" y="17" width="3" height="3" fill="currentColor"></rect>
+              <path d="M11 3h2v4h-2zM11 9h2v2h-2zM11 13h4v2h-4zM15 11h2v2h-2zM19 11h3v2h-3zM17 15h5v2h-5zM11 17h2v5h-2zM15 19h4v3h-4zM20 19h2v3h-2zM3 11h4v2H3zM9 11h2v2H9z" fill="currentColor"></path>
+            </svg>
+          </div>
+
+          <div class="text-center">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Short-Lived Check-In Token (Single-Use)</p>
+            <p data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary mt-1 tabular-nums">CHK-8841-92A0-F41C</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Refresh Check-In Token</span>
+          </button>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-center">
+            Refreshing issues a new 15-minute token and revokes prior unused tokens.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+
+
+  <script>
+    const drawer = document.getElementById('mobile-nav-drawer');
+    document.getElementById('open-mobile-nav').addEventListener('click', () => { drawer.hidden = false; });
+    drawer.querySelectorAll('[data-drawer-close], [data-drawer-backdrop]').forEach((el) => el.addEventListener('click', () => { drawer.hidden = true; }));
+  </script>
+</body></html>

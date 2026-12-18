@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organizer: Create &amp; Edit Event — EventSync</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#006A63',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#99EFE5',
+        'light-on-secondary-container': '#003733',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FB',
+        'light-on-background': '#191C1E',
+        'light-surface': '#F7F9FB',
+        'light-surface-dim': '#D8DADC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F6',
+        'light-surface-container': '#ECEEF0',
+        'light-surface-container-high': '#E6E8EA',
+        'light-surface-container-highest': '#E0E3E5',
+        'light-on-surface': '#191C1E',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2D3133',
+        'light-inverse-on-surface': '#EFF1F3',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#80D5CB',
+        'dark-on-secondary': '#003733',
+        'dark-secondary-container': '#007068',
+        'dark-on-secondary-container': '#9AF0E5',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFFFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101415',
+        'dark-on-background': '#E0E3E5',
+        'dark-surface': '#101415',
+        'dark-surface-dim': '#101415',
+        'dark-surface-bright': '#363A3B',
+        'dark-surface-container-lowest': '#0B0F10',
+        'dark-surface-container-low': '#191C1E',
+        'dark-surface-container': '#1D2022',
+        'dark-surface-container-high': '#272A2C',
+        'dark-surface-container-highest': '#323537',
+        'dark-on-surface': '#E0E3E5',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E0E3E5',
+        'dark-inverse-on-surface': '#2D3133',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Geist:wght@400;500;600&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <aside aria-label="Organizer navigation" class="hidden lg:flex flex-col w-60 shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="h-16 px-4 flex items-center gap-2 border-b border-light-outline-variant">
+      <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">sync_alt</span></span>
+      <div><span class="font-headline text-headline-md text-light-on-surface block leading-none">EventSync</span><span class="font-label text-label-sm text-light-on-surface-variant">Organizer Console</span></div>
+    </div>
+    <nav class="flex-1 p-3 flex flex-col gap-1">
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">monitoring</span><span class="font-label text-label-lg">Overview &amp; Live</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded bg-light-surface-variant text-light-primary"><span class="material-symbols-outlined text-[18px]">event</span><span class="font-label text-label-lg">Events</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">schedule</span><span class="font-label text-label-lg">Sessions &amp; Capacity</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">group</span><span class="font-label text-label-lg">Participant Roster</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">badge</span><span class="font-label text-label-lg">Volunteers</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">rule</span><span class="font-label text-label-lg">Corrections</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">history</span><span class="font-label text-label-lg">Audit Logs</span></a>
+    </nav>
+    <div class="p-3 border-t border-light-outline-variant"><p class="font-label text-label-sm">Priya Nair</p><p class="font-body text-body-sm text-light-on-surface-variant">org@eventsync.dev</p></div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant min-h-16 py-2 px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20">
+      <div class="flex items-center gap-3">
+        <button type="button" aria-label="Open navigation menu" class="lg:hidden p-2 rounded border border-light-outline-variant text-light-on-surface"><span class="material-symbols-outlined text-[20px]">menu</span></button>
+        <a href="#" class="inline-flex items-center gap-1 text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm"><span class="material-symbols-outlined text-[18px]">arrow_back</span>Events</a>
+        <h1 class="font-headline text-headline-md text-light-on-surface">Edit Event · Winter Systems Summit</h1>
+      </div>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Unsaved Changes</span>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-6 max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
+        <div class="p-3 rounded-md bg-light-surface-variant text-light-on-surface border border-light-outline-variant flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[18px] text-light-primary shrink-0 mt-0.5">info</span>
+          <span class="font-body text-body-sm">Events organize child sessions. Participants register per session—no event-level ticketing or auto-enrollment exists.</span>
+        </div>
+
+        <form class="flex flex-col gap-4">
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-sm text-light-on-surface">Event Title</span>
+            <input type="text" value="Winter Systems Summit" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-sm text-light-on-surface">Description</span>
+            <textarea rows="3" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">Hands-on systems engineering labs covering PostgreSQL concurrency, transactional outbox streaming, and zero-downtime operations.</textarea>
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-sm text-light-on-surface">Venue</span>
+            <input type="text" value="Convention Center West" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </label>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-sm text-light-on-surface">Event Start (UTC)</span>
+              <input type="text" value="2026-12-16T09:00:00Z" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-sm text-light-on-surface">Event End (UTC)</span>
+              <input type="text" value="2026-12-16T18:00:00Z" aria-invalid="true" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-error font-mono text-mono-sm focus:border-light-error focus:ring-1 focus:ring-light-error">
+              <span class="font-body text-body-sm text-light-error">VALIDATION_ERROR (422): Timezone offset or Z required.</span>
+            </label>
+          </div>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-sm text-light-on-surface">Publication Status</span>
+            <select class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <option>draft — Hidden from public discovery</option>
+              <option selected>published — Visible for session registration</option>
+              <option>completed — Archived post-event</option>
+              <option>cancelled — Event cancelled (blocks new registrations)</option>
+            </select>
+          </label>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-light-outline-variant">
+            <button type="button" class="px-4 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-lg cursor-pointer">Discard Changes</button>
+            <button type="button" class="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg cursor-pointer">Save Event</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="lg:col-span-4 flex flex-col gap-4">
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-3">
+          <h2 class="font-title text-title-md text-light-on-surface">Confirmation &amp; API States</h2>
+          <div class="p-3 rounded bg-warning-container text-on-warning-container border border-warning">
+            <p class="font-label text-label-sm">Confirm Status Change</p>
+            <p class="font-body text-body-sm mt-0.5">Setting status to <strong>Cancelled</strong> blocks all new registrations for child sessions.</p>
+          </div>
+          <div class="p-3 rounded bg-success-container text-on-success-container border border-success">
+            <p class="font-label text-label-sm">Saved (200 OK)</p>
+            <p class="font-body text-body-sm mt-0.5">Event updated via PATCH /api/v1/organizer/events/1.</p>
+          </div>
+          <div class="p-3 rounded bg-light-error-container text-light-on-error-container border border-light-error">
+            <p class="font-label text-label-sm">API Error (403 / 500)</p>
+            <p class="font-body text-body-sm mt-0.5">Only the owning organizer may modify this event.</p>
+          </div>
+        </article>
+      </aside>
+    </main>
+  </div>
+
+
+
+</body></html>

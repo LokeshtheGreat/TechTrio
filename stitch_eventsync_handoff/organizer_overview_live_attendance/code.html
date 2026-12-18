@@ -1,0 +1,433 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organizer: Overview &amp; Live Attendance — EventSync</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#006A63',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#99EFE5',
+        'light-on-secondary-container': '#003733',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FB',
+        'light-on-background': '#191C1E',
+        'light-surface': '#F7F9FB',
+        'light-surface-dim': '#D8DADC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F6',
+        'light-surface-container': '#ECEEF0',
+        'light-surface-container-high': '#E6E8EA',
+        'light-surface-container-highest': '#E0E3E5',
+        'light-on-surface': '#191C1E',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2D3133',
+        'light-inverse-on-surface': '#EFF1F3',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#80D5CB',
+        'dark-on-secondary': '#003733',
+        'dark-secondary-container': '#007068',
+        'dark-on-secondary-container': '#9AF0E5',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFFFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101415',
+        'dark-on-background': '#E0E3E5',
+        'dark-surface': '#101415',
+        'dark-surface-dim': '#101415',
+        'dark-surface-bright': '#363A3B',
+        'dark-surface-container-lowest': '#0B0F10',
+        'dark-surface-container-low': '#191C1E',
+        'dark-surface-container': '#1D2022',
+        'dark-surface-container-high': '#272A2C',
+        'dark-surface-container-highest': '#323537',
+        'dark-on-surface': '#E0E3E5',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E0E3E5',
+        'dark-inverse-on-surface': '#2D3133',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Geist:wght@400;500;600&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Organizer Persistent Left Sidebar (Desktop) -->
+  <aside aria-label="Organizer navigation" class="hidden lg:flex flex-col w-60 shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="h-16 px-4 flex items-center gap-2 border-b border-light-outline-variant">
+      <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync_alt</span>
+      </span>
+      <div>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface block leading-none">EventSync</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Organizer Console</span>
+      </div>
+    </div>
+
+    <nav class="flex-1 p-3 flex flex-col gap-1">
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded bg-light-surface-variant text-light-primary">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Overview &amp; Live</span>
+      </a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Events</span>
+      </a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Sessions &amp; Capacity</span>
+      </a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Participant Roster</span>
+      </a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">badge</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Volunteers</span>
+      </a>
+      <a href="#" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rule</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Corrections</span>
+        </span>
+        <!-- COMPONENT: badge-numeric -->
+        <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-warning text-on-warning tabular-nums">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">1</span>
+        </span>
+      </a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Audit Logs</span>
+      </a>
+    </nav>
+
+    <div class="p-3 border-t border-light-outline-variant flex flex-col gap-2">
+      <label for="org-workspace-switcher-desktop" class="sr-only">Switch authorized workspace</label>
+      <select id="org-workspace-switcher-desktop" class="w-full rounded border border-light-outline-variant bg-light-surface-container-low px-2.5 py-1.5 font-label text-label-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        <option value="organizer" selected>Workspace: Organizer Console (Current)</option>
+        <option value="participant">Switch to: Participant Portal</option>
+      </select>
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Priya Nair</p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">org@eventsync.dev</p>
+        </div>
+        <button type="button" aria-label="Sign out" class="p-1.5 rounded hover:bg-light-surface-container-low text-light-on-surface-variant cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">logout</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" hidden role="dialog" aria-modal="true" aria-label="Organizer navigation" class="fixed inset-0 z-40 lg:hidden flex">
+    <div data-drawer-backdrop class="fixed inset-0 bg-light-on-surface/40"></div>
+    <aside class="relative z-50 w-72 max-w-[85vw] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col h-full">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-light-outline-variant">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">sync_alt</span></span>
+          <div><span class="font-headline text-headline-md block leading-none">EventSync</span><span class="font-label text-label-sm text-light-on-surface-variant">Organizer Console</span></div>
+        </div>
+        <button type="button" data-drawer-close aria-label="Close navigation menu" class="p-1.5 rounded hover:bg-light-surface-container-low text-light-on-surface-variant cursor-pointer"><span class="material-symbols-outlined text-[20px]">close</span></button>
+      </div>
+      <nav class="flex-1 p-3 flex flex-col gap-1 overflow-y-auto">
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded bg-light-surface-variant text-light-primary"><span class="material-symbols-outlined text-[18px]">monitoring</span><span class="font-label text-label-lg">Overview &amp; Live</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">event</span><span class="font-label text-label-lg">Events</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">schedule</span><span class="font-label text-label-lg">Sessions &amp; Capacity</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">group</span><span class="font-label text-label-lg">Participant Roster</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">badge</span><span class="font-label text-label-lg">Volunteers</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">rule</span><span class="font-label text-label-lg">Corrections</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">history</span><span class="font-label text-label-lg">Audit Logs</span></a>
+      </nav>
+      <div class="p-3 border-t border-light-outline-variant flex flex-col gap-2">
+        <label for="org-workspace-switcher-mobile" class="font-label text-label-sm text-light-on-surface-variant">Authorized Workspaces</label>
+        <select id="org-workspace-switcher-mobile" class="w-full rounded border border-light-outline-variant bg-light-surface-container-low px-2.5 py-2 font-label text-label-sm text-light-on-surface">
+          <option value="organizer" selected>Workspace: Organizer Console (Current)</option>
+          <option value="participant">Switch to: Participant Portal</option>
+        </select>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <div><p class="font-label text-label-sm text-light-on-surface">Priya Nair</p><p class="font-body text-body-sm text-light-on-surface-variant">org@eventsync.dev</p></div>
+          <button type="button" aria-label="Sign out" class="p-1.5 rounded hover:bg-light-surface-container-low text-light-on-surface-variant cursor-pointer"><span class="material-symbols-outlined text-[18px]">logout</span></button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Operational Bar -->
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant min-h-16 py-2 px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 sm:gap-4 sticky top-0 z-20">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+        <button type="button" id="open-mobile-nav" aria-label="Open navigation menu" class="lg:hidden p-2 rounded border border-light-outline-variant text-light-on-surface shrink-0 cursor-pointer">
+          <span class="material-symbols-outlined text-[20px]">menu</span>
+        </button>
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <label for="event-select" class="sr-only">Select managed event</label>
+          <select id="event-select" class="w-full max-w-[200px] sm:max-w-xs truncate rounded border border-light-outline-variant bg-light-surface-container-low px-2.5 sm:px-3 py-1.5 font-title text-title-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            <option>Winter Systems Summit (Published)</option>
+            <option>Spring Distributed Systems (Draft)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <!-- SSE Stream Health -->
+        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container shrink-0 whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Live · Connected</span>
+        </span>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant hidden md:inline tabular-nums">
+          Snapshot 10:05:00 UTC · outbox #42
+        </span>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto flex flex-col gap-6">
+      <!-- Pending Correction Alert -->
+      <!-- COMPONENT: alert-warning -->
+      <div role="alert" data-component-id="alert-warning" data-component-type="alert" data-component-variant="warning" class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-md bg-warning-container text-on-warning-container border border-warning">
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">pending_actions</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">
+            1 pending attendance correction from Bob Verma (mark_present for Alice Rao in SSE &amp; Outbox Patterns).
+          </span>
+        </div>
+        <button type="button" class="px-3 py-1 rounded bg-light-surface-container-lowest text-on-warning-container border border-warning font-label text-label-sm hover:bg-light-surface-container-low cursor-pointer">
+          Review Correction
+        </button>
+      </div>
+
+      <!-- Operational KPI Summary Row -->
+      <section aria-label="Event operational statistics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Confirmed Seats</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">36 / 55</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">65% capacity booked</span>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Active Check-Ins</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-secondary tabular-nums">20</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">56% of confirmed present</span>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Pending Corrections</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-warning tabular-nums">1</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Awaiting approval/rejection</span>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Assigned Volunteers</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">3 active</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Across 2 scheduled sessions</span>
+        </article>
+      </section>
+
+      <!-- Live Per-Session Attendance Table -->
+      <section aria-labelledby="live-sessions-heading" class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h1 id="live-sessions-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+            Live Session Attendance
+          </h1>
+          <div class="flex items-center gap-2">
+            <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit_note</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Direct Correction</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Add Session</span>
+            </button>
+          </div>
+        </div>
+
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <th scope="col" class="px-4 py-2.5 text-light-on-surface-variant">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Session</span>
+                </th>
+                <th scope="col" class="px-4 py-2.5 text-light-on-surface-variant">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Status</span>
+                </th>
+                <th scope="col" class="px-4 py-2.5 text-light-on-surface-variant">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Confirmed / Capacity</span>
+                </th>
+                <th scope="col" class="px-4 py-2.5 text-light-on-surface-variant">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Active Check-Ins</span>
+                </th>
+                <th scope="col" class="px-4 py-2.5 text-light-on-surface-variant">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Pending Corrections</span>
+                </th>
+                <th scope="col" class="px-4 py-2.5 text-right text-light-on-surface-variant">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline-variant">
+              <tr class="hover:bg-light-surface-container-low">
+                <td class="px-4 py-3">
+                  <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Postgres Locking Lab</p>
+                  <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">10:00 – 11:00 UTC · Room 204</p>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">Scheduled</span>
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-2">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">18 / 30</span>
+                    <div class="w-20 h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+                      <div class="h-full bg-light-primary w-3/5"></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-3">
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-secondary tabular-nums">12</span>
+                </td>
+                <td class="px-4 py-3">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">0</span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <button type="button" class="text-light-primary font-label text-label-sm hover:underline cursor-pointer mr-3">Roster</button>
+                  <button type="button" class="text-light-on-surface-variant font-label text-label-sm hover:underline cursor-pointer">Capacity</button>
+                </td>
+              </tr>
+              <tr class="hover:bg-light-surface-container-low">
+                <td class="px-4 py-3">
+                  <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">SSE &amp; Outbox Patterns</p>
+                  <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">11:00 – 12:00 UTC · Room 206</p>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">Scheduled</span>
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-2">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">18 / 25</span>
+                    <div class="w-20 h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+                      <div class="h-full bg-light-primary w-3/4"></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-3">
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-secondary tabular-nums">8</span>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container font-mono text-mono-sm tabular-nums">1</span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <button type="button" class="text-light-primary font-label text-label-sm hover:underline cursor-pointer mr-3">Roster</button>
+                  <button type="button" class="text-light-on-surface-variant font-label text-label-sm hover:underline cursor-pointer">Capacity</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+  <script>
+    const drawer = document.getElementById('mobile-nav-drawer');
+    document.getElementById('open-mobile-nav').addEventListener('click', () => { drawer.hidden = false; });
+    drawer.querySelectorAll('[data-drawer-close], [data-drawer-backdrop]').forEach((el) => el.addEventListener('click', () => { drawer.hidden = true; }));
+  </script>
+</body></html>

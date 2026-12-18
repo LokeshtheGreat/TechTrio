@@ -1,0 +1,393 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public: Event &amp; Session Discovery — EventSync</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#006A63',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#99EFE5',
+        'light-on-secondary-container': '#003733',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FB',
+        'light-on-background': '#191C1E',
+        'light-surface': '#F7F9FB',
+        'light-surface-dim': '#D8DADC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F6',
+        'light-surface-container': '#ECEEF0',
+        'light-surface-container-high': '#E6E8EA',
+        'light-surface-container-highest': '#E0E3E5',
+        'light-on-surface': '#191C1E',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2D3133',
+        'light-inverse-on-surface': '#EFF1F3',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#80D5CB',
+        'dark-on-secondary': '#003733',
+        'dark-secondary-container': '#007068',
+        'dark-on-secondary-container': '#9AF0E5',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFFFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101415',
+        'dark-on-background': '#E0E3E5',
+        'dark-surface': '#101415',
+        'dark-surface-dim': '#101415',
+        'dark-surface-bright': '#363A3B',
+        'dark-surface-container-lowest': '#0B0F10',
+        'dark-surface-container-low': '#191C1E',
+        'dark-surface-container': '#1D2022',
+        'dark-surface-container-high': '#272A2C',
+        'dark-surface-container-highest': '#323537',
+        'dark-on-surface': '#E0E3E5',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E0E3E5',
+        'dark-inverse-on-surface': '#2D3133',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Geist:wght@400;500;600&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Public Application Shell Header -->
+  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-6">
+        <a href="#" class="flex items-center gap-2 text-light-on-surface">
+          <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync_alt</span>
+          </span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md tracking-tight">EventSync</span>
+        </a>
+        <nav aria-label="Public navigation" class="hidden md:flex items-center gap-1">
+          <a href="#" class="px-3 py-1.5 rounded bg-light-surface-variant text-light-primary font-label text-label-lg">
+            <span data-design-text-token="label-lg">Discover Events</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- COMPONENT: button-secondary -->
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign In</span>
+        </button>
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Create Account</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+    <!-- Important Rule Notice -->
+    <!-- COMPONENT: alert-info -->
+    <div role="alert" data-component-id="alert-info" data-component-type="alert" data-component-variant="info" class="flex items-start gap-3 p-3 rounded-md bg-light-surface-variant text-light-on-surface border border-light-outline-variant">
+      <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0 mt-0.5" aria-hidden="true">info</span>
+      <span data-design-text-token="body-md" class="font-body text-body-md flex-1">
+        Event registration is per-session. Browsing or signing up for an event does not automatically register you for individual workshops—reserve each session you plan to attend.
+      </span>
+    </div>
+
+    <!-- Event Header & Search -->
+    <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div class="flex flex-col gap-2 max-w-prose">
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- COMPONENT: badge-success -->
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container">
+            <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Published Event</span>
+          </span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Dec 16, 2026 · Convention Center West</span>
+        </div>
+        <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">
+          Winter Systems Summit
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+          Hands-on systems engineering labs covering PostgreSQL concurrency, transactional outbox streaming, and zero-downtime operations.
+        </p>
+      </div>
+
+      <div class="w-full md:w-72 shrink-0">
+        <!-- COMPONENT: input-field-icon -->
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Filter sessions</span>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search title or room" class="w-full pl-9 pr-3 py-2 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- Sessions Grid -->
+    <section aria-labelledby="sessions-heading" class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sessions-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">
+          Available Workshop Sessions
+        </h2>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+          4 sessions · Back-to-back [start, end) windows allowed
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+        <!-- Session 10 -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col justify-between gap-4 h-full">
+          <div class="flex flex-col gap-3">
+            <header class="flex items-start justify-between gap-3">
+              <div>
+                <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Postgres Locking Lab</h3>
+                <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant mt-1 tabular-nums">10:00 – 11:00 UTC · Room 204</p>
+              </div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-success-container text-on-success-container shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">18 / 30 seats left</span>
+              </span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+              Explore row-level locks, `FOR UPDATE SKIP LOCKED`, and deadlock diagnostics under concurrent check-in load.
+            </p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-light-on-surface-variant pt-1">
+              <span class="inline-flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Cancel cutoff: 09:00 UTC</span>
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">group</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">12 confirmed</span>
+              </span>
+            </div>
+          </div>
+          <footer class="flex items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
+            <button type="button" class="px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low cursor-pointer">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Session Details</span>
+            </button>
+            <button type="button" class="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container cursor-pointer">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign in to Register</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Session 11 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col justify-between gap-4 h-full">
+          <div class="flex flex-col gap-3">
+            <header class="flex items-start justify-between gap-3">
+              <div>
+                <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">SSE &amp; Outbox Patterns</h3>
+                <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant mt-1 tabular-nums">11:00 – 12:00 UTC · Room 206</p>
+              </div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-success-container text-on-success-container shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">12 / 25 seats left</span>
+              </span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+              Build reliable at-least-once Server-Sent Events with PostgreSQL outbox tables, snapshot repair, and client deduplication.
+            </p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-light-on-surface-variant pt-1">
+              <span class="inline-flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Cancel cutoff: 10:00 UTC</span>
+              </span>
+              <span class="inline-flex items-center gap-1 text-light-secondary">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">event_available</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Back-to-back compatible</span>
+              </span>
+            </div>
+          </div>
+          <footer class="flex items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
+            <button type="button" class="px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low cursor-pointer">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Session Details</span>
+            </button>
+            <button type="button" class="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container cursor-pointer">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign in to Register</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Session 12 (Full) -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col justify-between gap-4 h-full">
+          <div class="flex flex-col gap-3">
+            <header class="flex items-start justify-between gap-3">
+              <div>
+                <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Distributed Consensus Workshop</h3>
+                <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant mt-1 tabular-nums">10:30 – 12:00 UTC · Room 101</p>
+              </div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-light-error-container text-light-on-error-container shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">0 / 20 seats left</span>
+              </span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+              Practical Raft state-machine replication exercises and split-brain failure recovery drills.
+            </p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-light-on-surface-variant pt-1">
+              <span class="inline-flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Cancel cutoff: 09:30 UTC</span>
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">group</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">20 confirmed</span>
+              </span>
+            </div>
+          </div>
+          <footer class="flex items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
+            <button type="button" class="px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low cursor-pointer">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Session Details</span>
+            </button>
+            <button type="button" disabled class="px-3.5 py-1.5 rounded bg-light-surface-container-high text-light-on-surface-variant border border-light-outline-variant opacity-60 cursor-not-allowed">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Session Full</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Session 13 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col justify-between gap-4 h-full">
+          <div class="flex flex-col gap-3">
+            <header class="flex items-start justify-between gap-3">
+              <div>
+                <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Zero-Downtime Migrations</h3>
+                <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant mt-1 tabular-nums">14:00 – 15:30 UTC · Room 302</p>
+              </div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-success-container text-on-success-container shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">14 / 40 seats left</span>
+              </span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+              Expand-and-contract schema evolution, dual-write verification, and safe index builds on production tables.
+            </p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-light-on-surface-variant pt-1">
+              <span class="inline-flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Cancel cutoff: 13:00 UTC</span>
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">group</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">26 confirmed</span>
+              </span>
+            </div>
+          </div>
+          <footer class="flex items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
+            <button type="button" class="px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low cursor-pointer">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Session Details</span>
+            </button>
+            <button type="button" class="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container cursor-pointer">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign in to Register</span>
+            </button>
+          </footer>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-light-outline-variant bg-light-surface-container-lowest py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-light-on-surface-variant">
+      <span data-design-text-token="body-sm" class="font-body text-body-sm">EventSync — Live Workshop Check-In</span>
+      <span data-design-text-token="body-sm" class="font-body text-body-sm">Have a volunteer invite link? Open your invitation URL to accept.</span>
+    </div>
+  </footer>
+
+
+
+</body></html>
