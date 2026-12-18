@@ -1,0 +1,239 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public: Staff &amp; Administration Login — EventSync</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#006A63',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#99EFE5',
+        'light-on-secondary-container': '#003733',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FB',
+        'light-on-background': '#191C1E',
+        'light-surface': '#F7F9FB',
+        'light-surface-dim': '#D8DADC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F6',
+        'light-surface-container': '#ECEEF0',
+        'light-surface-container-high': '#E6E8EA',
+        'light-surface-container-highest': '#E0E3E5',
+        'light-on-surface': '#191C1E',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2D3133',
+        'light-inverse-on-surface': '#EFF1F3',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#80D5CB',
+        'dark-on-secondary': '#003733',
+        'dark-secondary-container': '#007068',
+        'dark-on-secondary-container': '#9AF0E5',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFFFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101415',
+        'dark-on-background': '#E0E3E5',
+        'dark-surface': '#101415',
+        'dark-surface-dim': '#101415',
+        'dark-surface-bright': '#363A3B',
+        'dark-surface-container-lowest': '#0B0F10',
+        'dark-surface-container-low': '#191C1E',
+        'dark-surface-container': '#1D2022',
+        'dark-surface-container-high': '#272A2C',
+        'dark-surface-container-highest': '#323537',
+        'dark-on-surface': '#E0E3E5',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E0E3E5',
+        'dark-inverse-on-surface': '#2D3133',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Geist:wght@400;500;600&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#" class="flex items-center gap-2 text-light-on-surface">
+        <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">sync_alt</span></span>
+        <span class="font-headline text-headline-md tracking-tight">EventSync</span>
+      </a>
+      <a href="#" class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">
+        <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+        <span>Participant Login</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <section class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
+      <div>
+        <span class="font-label text-label-sm text-light-primary uppercase tracking-wide">Staff &amp; Administration</span>
+        <h1 class="font-headline text-headline-lg text-light-on-surface mt-0.5">Choose your workspace</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant mt-1">
+          Select the operational workspace you want to open, then sign in with your EventSync account.
+        </p>
+      </div>
+
+      <!-- Workspace Selection Step -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Workspace selection">
+        <button type="button" class="text-left p-3.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low flex flex-col gap-2 cursor-pointer">
+          <span class="material-symbols-outlined text-[20px] text-light-secondary">qr_code_scanner</span>
+          <span class="font-title text-title-md text-light-on-surface">Volunteer Checker</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Check-in passes for assigned sessions</span>
+        </button>
+        <button type="button" class="text-left p-3.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low flex flex-col gap-2 cursor-pointer">
+          <span class="material-symbols-outlined text-[20px] text-light-primary">event_note</span>
+          <span class="font-title text-title-md text-light-on-surface">Organizer</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Manage events, sessions &amp; rosters</span>
+        </button>
+        <button type="button" class="text-left p-3.5 rounded-md border-2 border-light-primary bg-light-surface-variant flex flex-col gap-2 cursor-pointer">
+          <span class="material-symbols-outlined text-[20px] text-light-primary">admin_panel_settings</span>
+          <span class="font-title text-title-md text-light-on-surface">Administrator</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Platform oversight &amp; user access</span>
+        </button>
+      </div>
+
+      <!-- Access Notice -->
+      <div role="alert" class="p-3 rounded-md bg-light-surface-container-low border border-light-outline-variant flex items-start gap-2.5">
+        <span class="material-symbols-outlined text-[18px] text-light-primary shrink-0 mt-0.5">verified_user</span>
+        <p class="font-body text-body-sm text-light-on-surface-variant">
+          Signing into <strong>Administrator</strong>. Selecting a workspace does not grant access—only accounts with Administrator permission can enter.
+        </p>
+      </div>
+
+      <!-- Shared Credentials Form -->
+      <form class="flex flex-col gap-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-light-on-surface">Account email</span>
+          <input type="email" value="elena.rostova@eventsync.dev" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-light-on-surface">Password</span>
+          <input type="password" placeholder="Enter your password" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </label>
+        <button type="button" class="w-full px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg cursor-pointer">
+          Sign in to Administrator Console
+        </button>
+      </form>
+    </section>
+
+    <aside class="lg:col-span-5 flex flex-col gap-4">
+      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-3">
+        <h2 class="font-title text-title-md text-light-on-surface">Access &amp; Sign-In States</h2>
+        <div class="p-3 rounded bg-light-error-container text-light-on-error-container border border-light-error flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5">lock</span>
+          <div>
+            <p class="font-label text-label-sm">Workspace access unavailable</p>
+            <p class="font-body text-body-sm mt-0.5">Your account does not have permission for the selected workspace. Return to Participant Login or contact an Administrator.</p>
+          </div>
+        </div>
+        <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
+          <p class="font-label text-label-sm text-light-on-surface">One account across roles</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Use the same email and password you created for your Participant account.</p>
+        </div>
+      </article>
+    </aside>
+  </main>
+
+
+
+</body></html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public: Sign In &amp; Role Selection — EventSync</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#006A63',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#99EFE5',
+        'light-on-secondary-container': '#003733',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FB',
+        'light-on-background': '#191C1E',
+        'light-surface': '#F7F9FB',
+        'light-surface-dim': '#D8DADC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F6',
+        'light-surface-container': '#ECEEF0',
+        'light-surface-container-high': '#E6E8EA',
+        'light-surface-container-highest': '#E0E3E5',
+        'light-on-surface': '#191C1E',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2D3133',
+        'light-inverse-on-surface': '#EFF1F3',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#80D5CB',
+        'dark-on-secondary': '#003733',
+        'dark-secondary-container': '#007068',
+        'dark-on-secondary-container': '#9AF0E5',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFFFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101415',
+        'dark-on-background': '#E0E3E5',
+        'dark-surface': '#101415',
+        'dark-surface-dim': '#101415',
+        'dark-surface-bright': '#363A3B',
+        'dark-surface-container-lowest': '#0B0F10',
+        'dark-surface-container-low': '#191C1E',
+        'dark-surface-container': '#1D2022',
+        'dark-surface-container-high': '#272A2C',
+        'dark-surface-container-highest': '#323537',
+        'dark-on-surface': '#E0E3E5',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E0E3E5',
+        'dark-inverse-on-surface': '#2D3133',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Geist:wght@400;500;600&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Minimal Auth Header -->
+  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#" class="flex items-center gap-2 text-light-on-surface">
+        <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync_alt</span>
+        </span>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md tracking-tight">EventSync</span>
+      </a>
+      <a href="#" class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg">Back to Events</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- Left: Primary Sign-In Card -->
+    <section aria-labelledby="login-heading" class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
+      <div>
+        <h1 id="login-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Sign in to EventSync</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant mt-1">
+          Common sign-in for participants, assigned volunteers, and event organizers.
+        </p>
+      </div>
+
+      <!-- Inline Error State (INVALID_CREDENTIALS / ACCOUNT_INACTIVE) -->
+      <!-- COMPONENT: alert-error -->
+      <div role="alert" data-component-id="alert-error" data-component-type="alert" data-component-variant="error" class="flex items-start gap-3 p-3 rounded-md bg-light-error-container text-light-on-error-container border border-light-error">
+        <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+        <div class="flex-1">
+          <p data-design-text-token="label-lg" class="font-label text-label-lg">INVALID_CREDENTIALS (401)</p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm mt-0.5">
+            Email or password is incorrect. Your email has been preserved—please check your password and try again.
+          </p>
+        </div>
+      </div>
+
+      <form class="flex flex-col gap-4">
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Email address</span>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">mail</span>
+            <input type="email" value="bob@eventsync.dev" placeholder="you@eventsync.dev" class="w-full pl-9 pr-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+        </label>
+
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Password</span>
+          <input type="password" placeholder="Enter your password" aria-invalid="true" aria-describedby="pwd-error" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-error text-light-on-surface font-body text-body-md focus:border-light-error focus:ring-1 focus:ring-light-error">
+          <span id="pwd-error" role="alert" data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">
+            Password verification failed for this account.
+          </span>
+        </label>
+
+        <div class="flex flex-col gap-2 pt-1">
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign In</span>
+          </button>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-center">
+            New participant? <a href="#" class="text-light-primary font-label hover:underline">Create a participant account</a>
+          </p>
+        </div>
+      </form>
+
+      <!-- Multi-Role Selection Step (Shown ONLY when active_roles.length > 1) -->
+      <div class="pt-5 border-t border-light-outline-variant flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary uppercase tracking-wide">Multi-Role Account Detected</span>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface mt-0.5">Select Active Workspace Role</h2>
+          </div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-light-surface-variant text-light-primary font-mono text-mono-sm">2 active roles</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+          Shown only when <code class="font-mono text-mono-sm">active_roles.length &gt; 1</code> (e.g., Bob Verma). Single-role accounts route directly to their workspace.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" class="text-left p-3.5 rounded-md border-2 border-light-primary bg-light-surface-variant flex items-start gap-3 cursor-pointer">
+            <span class="material-symbols-outlined text-[20px] text-light-primary mt-0.5" aria-hidden="true">qr_code_scanner</span>
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Volunteer Checker</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Scan tokens &amp; manage assigned session check-ins</p>
+            </div>
+          </button>
+          <button type="button" class="text-left p-3.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low flex items-start gap-3 cursor-pointer">
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant mt-0.5" aria-hidden="true">confirmation_number</span>
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Participant</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Register for sessions &amp; view personal passes</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Auth States & CSRF / Cookie Reference -->
+    <aside aria-label="Authentication states" class="lg:col-span-5 flex flex-col gap-4">
+      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-3">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Session &amp; Error States</h2>
+
+        <!-- Loading State -->
+        <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex items-center gap-3">
+          <span class="material-symbols-outlined text-[18px] text-light-primary animate-spin" aria-hidden="true">progress_activity</span>
+          <div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Loading State</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Verifying CSRF token &amp; session cookie...</p>
+          </div>
+        </div>
+
+        <!-- Account Deactivated -->
+        <div class="p-3 rounded bg-light-error-container text-light-on-error-container border border-light-error flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">block</span>
+          <div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm">ACCOUNT_INACTIVE (403)</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm mt-0.5">Account deactivated by an organizer. Contact your event administrator.</p>
+          </div>
+        </div>
+
+        <!-- API Failure / Empty -->
+        <div class="p-3 rounded bg-warning-container text-on-warning-container border border-warning flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">cloud_off</span>
+          <div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm">API Failure / Network Error</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm mt-0.5">Unable to reach EventSync authentication service. Retry in a moment.</p>
+          </div>
+        </div>
+
+        <!-- Success -->
+        <div class="p-3 rounded bg-success-container text-on-success-container border border-success flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+          <div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm">Authenticated</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm mt-0.5">Session cookie set; redirecting to active role workspace.</p>
+          </div>
+        </div>
+      </article>
+    </aside>
+  </main>
+
+
+
+</body></html>

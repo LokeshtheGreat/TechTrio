@@ -1,0 +1,42 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python environments, caches & packaging
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+instance/
+build/
+
+# Node, frontend build & deployment artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+.vercel/
+
+# Logs & OS files
+*.log
+logs/
+.DS_Store
+Thumbs.db

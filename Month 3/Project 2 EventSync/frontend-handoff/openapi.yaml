@@ -1,0 +1,1963 @@
+openapi: 3.1.0
+info:
+  title: EventSync — Live Workshop Check-In API
+  version: 1.0.0
+  description: |
+    API-first backend for EventSync. Uses cookie-based HttpOnly sessions paired with X-CSRF-Token
+    on all state-changing endpoints. Supports multi-role user accounts, half-open [start, end)
+    session overlap detection, strict registration capacity, short-lived hashed check-in tokens,
+    maker-checker attendance corrections, immutable audit logging, and transactional-outbox SSE.
+servers:
+  - url: http://127.0.0.1:5000
+    description: Local Flask development server
+tags:
+  - name: Health
+  - name: Auth
+  - name: Invitations
+  - name: Participant
+  - name: Volunteer
+  - name: Organizer
+  - name: Admin
+  - name: SSE
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: eventsync_session
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id]
+          properties:
+            code:
+              type: string
+              example: SESSION_FULL
+            message:
+              type: string
+              example: Session has reached maximum capacity.
+            request_id:
+              type: string
+              format: uuid
+            field_errors:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+            details:
+              type: object
+              additionalProperties: true
+    UserProfile:
+      type: object
+      required: [id, email, full_name, is_active, active_roles, active_role, created_at]
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+        full_name: { type: string }
+        is_active: { type: boolean }
+        is_verified: { type: boolean }
+        email_verified_at: { type: string, format: date-time, nullable: true }
+        verification_source:
+          type: string
+          nullable: true
+          enum: [legacy_backfill, email_token, admin_bootstrap, null]
+        active_roles:
+          type: array
+          items: { type: string, enum: [participant, volunteer, organizer, admin] }
+        active_role:
+          type: string
+          nullable: true
+          enum: [participant, volunteer, organizer, admin, null]
+        created_at: { type: string, format: date-time }
+        csrf_token: { type: string }
+    SignupResponse:
+      type: object
+      required: [user, activation_required, message]
+      properties:
+        user: { $ref: '#/components/schemas/UserProfile' }
+        activation_required: { type: boolean }
+        message: { type: string }
+    RoleInvitationPreview:
+      type: object
+      required: [email, target_role, inviter_name, invited_by_role, expires_at, has_existing_account, account_verified, requires_signup, requires_activation, next_step]
+      properties:
+        email: { type: string, format: email }
+        target_role: { type: string, enum: [organizer, volunteer] }
+        inviter_name: { type: string }
+        invited_by_role: { type: string, enum: [admin, organizer] }
+        expires_at: { type: string, format: date-time }
+        has_existing_account: { type: boolean }
+        account_verified: { type: boolean }
+        requires_signup: { type: boolean }
+        requires_activation: { type: boolean }
+        next_step: { type: string, enum: [accept, signin, activate, signup] }
+    SessionSummary:
+      type: object
+      required: [id, event_id, title, starts_at, ends_at, capacity, cancellation_deadline, status, confirmed_registrations, remaining_capacity, active_checkins, created_at]
+      properties:
+        id: { type: integer }
+        event_id: { type: integer }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        venue: { type: string, nullable: true }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        capacity: { type: integer, minimum: 1 }
+        cancellation_deadline: { type: string, format: date-time }
+        status: { type: string, enum: [scheduled, ongoing, completed, cancelled] }
+        confirmed_registrations: { type: integer }
+        remaining_capacity: { type: integer }
+        active_checkins: { type: integer }
+        created_at: { type: string, format: date-time }
+    EventWithSessions:
+      type: object
+      required: [id, organizer_id, title, status, created_at]
+      properties:
+        id: { type: integer }
+        organizer_id: { type: integer }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        status: { type: string, enum: [draft, published, cancelled, completed] }
+        created_at: { type: string, format: date-time }
+        sessions:
+          type: array
+          items: { $ref: '#/components/schemas/SessionSummary' }
+    RegistrationResponse:
+      type: object
+      required: [id, registration_code, participant_id, session_id, session_title, event_id, starts_at, ends_at, cancellation_deadline, status, registered_at, checked_in, has_pending_correction]
+      properties:
+        id: { type: integer }
+        registration_code: { type: string, example: REG-4A8F12C90B11 }
+        participant_id: { type: integer }
+        session_id: { type: integer }
+        session_title: { type: string }
+        event_id: { type: integer }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        cancellation_deadline: { type: string, format: date-time }
+        status: { type: string, enum: [confirmed, cancelled] }
+        registered_at: { type: string, format: date-time }
+        cancelled_at: { type: string, format: date-time, nullable: true }
+        checked_in: { type: boolean }
+        has_pending_correction: { type: boolean }
+        checkin_token:
+          type: object
+          properties:
+            id: { type: integer }
+            token: { type: string }
+            issued_at: { type: string, format: date-time }
+            expires_at: { type: string, format: date-time }
+    CheckinResult:
+      type: object
+      required: [checkin_id, registration_id, registration_code, session_id, participant_id, source, is_active, checked_in_at]
+      properties:
+        checkin_id: { type: integer }
+        registration_id: { type: integer }
+        registration_code: { type: string }
+        session_id: { type: integer }
+        participant_id: { type: integer }
+        source: { type: string, enum: [volunteer_scan, correction] }
+        is_active: { type: boolean }
+        checked_in_at: { type: string, format: date-time }
+    CorrectionRecord:
+      type: object
+      required: [id, registration_id, correction_type, reason, requested_by, status, is_direct, requested_at]
+      properties:
+        id: { type: integer }
+        registration_id: { type: integer }
+        target_checkin_id: { type: integer, nullable: true }
+        correction_type: { type: string, enum: [mark_present, mark_absent] }
+        reason: { type: string }
+        requested_by: { type: integer }
+        status: { type: string, enum: [pending, approved, rejected] }
+        is_direct: { type: boolean }
+        reviewed_by: { type: integer, nullable: true }
+        requested_at: { type: string, format: date-time }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+        review_note: { type: string, nullable: true }
+        registration_code: { type: string, nullable: true }
+        event_id: { type: integer, nullable: true }
+        event_title: { type: string, nullable: true }
+        session_id: { type: integer, nullable: true }
+        session_title: { type: string, nullable: true }
+        participant_name: { type: string, nullable: true }
+        requester_name: { type: string, nullable: true }
+    PaginationMeta:
+      type: object
+      required: [page, page_size, total, total_pages]
+      properties:
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, minimum: 1, maximum: 200 }
+        total: { type: integer, minimum: 0 }
+        total_pages: { type: integer, minimum: 1 }
+    AuditLogEntry:
+      type: object
+      required: [id, action, entity_type, result, created_at]
+      properties:
+        id: { type: integer }
+        actor_user_id: { type: integer, nullable: true }
+        actor_role: { type: string, nullable: true }
+        action: { type: string }
+        entity_type: { type: string }
+        entity_id: { type: integer, nullable: true }
+        result: { type: string, enum: [accepted, rejected] }
+        reason_code: { type: string, nullable: true }
+        old_state: { type: object, nullable: true }
+        new_state: { type: object, nullable: true }
+        created_at: { type: string, format: date-time }
+  responses:
+    Unauthorized:
+      description: Missing or inactive session authentication.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            error: { code: UNAUTHORIZED, message: Authentication is required., request_id: 9b2c1d88-4f6c-4a3a-9d9c-0001 }
+    Forbidden:
+      description: Missing required active role, assignment, ownership, or CSRF token.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            error: { code: FORBIDDEN, message: "This operation requires an active 'organizer' role.", request_id: 9b2c1d88-4f6c-4a3a-9d9c-0002 }
+    ValidationError:
+      description: Request payload validation failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+paths:
+  /api/v1/health:
+    get:
+      tags: [Health]
+      summary: Health check
+      description: Public database connectivity probe.
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              example: { status: ok }
+
+  /api/v1/auth/csrf:
+    get:
+      tags: [Auth]
+      summary: Retrieve session CSRF token
+      description: Public endpoint returning a session-bound CSRF token required in X-CSRF-Token on all state-changing calls.
+      responses:
+        '200':
+          description: CSRF token issued
+          content:
+            application/json:
+              example: { csrf_token: vQ8a... }
+
+  /api/v1/auth/signup:
+    post:
+      tags: [Auth]
+      summary: Public participant registration
+      description: Creates an unverified Participant account, stores a hashed single-use activation token, and sends a verification email. Does not open an authenticated session until email activation completes.
+      security: [{ CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, full_name]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 128 }
+                full_name: { type: string, minLength: 1, maxLength: 150 }
+            example: { email: alice@example.com, password: Password123!, full_name: Alice Rao }
+      responses:
+        '201':
+          description: Participant account created pending email verification
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SignupResponse' }
+        '409':
+          description: Email already registered
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/auth/activate:
+    post:
+      tags: [Auth]
+      summary: Activate Participant account via email token
+      description: Atomically validates and consumes a single-use SHA-256 hashed activation token. Never reactivates suspended accounts.
+      security: [{ CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16 }
+      responses:
+        '200':
+          description: Account verified
+          content:
+            application/json:
+              example: { activated: true, email: alice@example.com, message: Your email address is verified and your account is now active. You may sign in. }
+        '400': { description: INVALID_ACTIVATION_TOKEN }
+        '403': { description: ACCOUNT_INACTIVE }
+        '409': { description: ACTIVATION_TOKEN_ALREADY_USED, ACTIVATION_TOKEN_REVOKED, or ACCOUNT_ALREADY_VERIFIED }
+        '410': { description: ACTIVATION_TOKEN_EXPIRED }
+
+  /api/v1/auth/resend-activation:
+    post:
+      tags: [Auth]
+      summary: Resend email verification link
+      description: Cooldown-throttled resend that revokes prior unused activation tokens and returns a constant non-enumerating response.
+      security: [{ CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200':
+          description: Generic non-enumerating acknowledgement
+          content:
+            application/json:
+              example: { message: If an eligible account matches that email address, a new activation email has been sent. }
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Shared-identity login with optional server-verified requested_role
+      description: Authenticates email/password across one shared account, verifies active/verified state, and validates optional requested_role strictly on the server.
+      security: [{ CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1 }
+                requested_role:
+                  type: string
+                  nullable: true
+                  enum: [participant, volunteer, organizer, admin]
+            example: { email: alice@example.com, password: Password123!, requested_role: participant }
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Account inactive, unactivated (ACCOUNT_NOT_ACTIVATED), missing requested_role (ROLE_NOT_ACTIVE), or no active roles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200':
+          description: Logged out
+          content:
+            application/json:
+              example: { status: logged_out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user profile and active roles
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: Current profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/auth/roles:
+    get:
+      tags: [Auth]
+      summary: Detailed active role assignments for current user
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: Active role list
+          content:
+            application/json:
+              example:
+                roles:
+                  - { id: 1, role: participant, is_active: true, assigned_at: '2026-12-16T09:00:00Z', assigned_by: null }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/auth/switch-role:
+    post:
+      tags: [Auth]
+      summary: Switch active UI role context
+      description: Validates against active user_roles in PostgreSQL before updating session active_role.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { type: string, enum: [participant, volunteer, organizer, admin] }
+            example: { role: volunteer }
+      responses:
+        '200':
+          description: Switched role
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/events:
+    get:
+      tags: [Participant]
+      summary: Browse published events and sessions
+      description: Public discovery endpoint returning published events and their sessions with availability counts. Supports optional search and pagination.
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string }, description: Case-insensitive filter against event/session title, description, or venue }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: Published events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: '#/components/schemas/EventWithSessions' }
+                  pagination: { $ref: '#/components/schemas/PaginationMeta' }
+
+  /api/v1/sessions/{session_id}:
+    get:
+      tags: [Participant]
+      summary: View published session detail and seat availability
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Session detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionSummary' }
+        '404':
+          description: Session not found or parent event not published
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/sessions/{session_id}/registrations:
+    post:
+      tags: [Participant]
+      summary: Register for an individual session
+      description: |
+        Requires active participant role. Enforces half-open [starts_at, ends_at) overlap detection
+        across all confirmed registrations, strict capacity, duplicate prevention, and creates an
+        initial short-lived check-in token plus persistent registration_code.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '201':
+          description: Confirmed registration + initial short-lived token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: SESSION_FULL, TIME_CONFLICT, DUPLICATE_REGISTRATION, EVENT_NOT_PUBLISHED, or SESSION_NOT_OPEN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/me/registrations:
+    get:
+      tags: [Participant]
+      summary: View own registrations
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: Participant registrations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registrations:
+                    type: array
+                    items: { $ref: '#/components/schemas/RegistrationResponse' }
+
+  /api/v1/me/registrations/{registration_id}:
+    get:
+      tags: [Participant]
+      summary: View own registration details and latest token metadata
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: registration_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Registration detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/me/registrations/{registration_id}/cancel:
+    post:
+      tags: [Participant]
+      summary: Cancel own confirmed registration
+      description: |
+        Blocked if cancellation_deadline has passed, if a pending correction request exists,
+        or if an active check-in exists. Preserves the cancelled row and revokes unused tokens.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: registration_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Registration cancelled and seat released
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationResponse' }
+        '409':
+          description: CANCELLATION_CUTOFF_PASSED, CANCELLATION_BLOCKED_PENDING_CORRECTION, CANCELLATION_BLOCKED_ACTIVE_CHECKIN, or REGISTRATION_ALREADY_CANCELLED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/me/registrations/{registration_id}/token:
+    post:
+      tags: [Participant]
+      summary: Issue or rotate short-lived check-in token
+      description: Supersedes unused unrevoked tokens for the registration and issues a new short-lived token.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: registration_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Fresh short-lived token
+          content:
+            application/json:
+              example:
+                id: 12
+                registration_id: 4
+                registration_code: REG-4A8F12C90B11
+                token: d4E9f...
+                issued_at: '2026-12-16T10:00:00Z'
+                expires_at: '2026-12-16T10:15:00Z'
+        '409':
+          description: REGISTRATION_CANCELLED, ALREADY_CHECKED_IN, or CHECKIN_WINDOW_CLOSED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/me/attendance:
+    get:
+      tags: [Participant]
+      summary: View own attendance history
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: Attendance history list
+          content:
+            application/json:
+              example:
+                attendance:
+                  - { checkin_id: 3, registration_id: 4, registration_code: REG-4A8F12C90B11, session_id: 2, session_title: Flask Lock Lab, source: volunteer_scan, is_active: true, checked_in_at: '2026-12-16T10:05:00Z' }
+
+  /api/v1/invitations/preview:
+    get:
+      tags: [Invitations]
+      summary: Preview a unified role invitation link
+      description: Non-mutating validation for Organizer or Volunteer Checker invitation links. Rejects with 403 EMAIL_MISMATCH without disclosing details if signed in as a mismatched user.
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string, minLength: 16 } }
+      responses:
+        '200':
+          description: Valid pending invitation preview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleInvitationPreview' }
+        '400': { description: INVALID_INVITATION_TOKEN }
+        '403': { description: EMAIL_MISMATCH }
+        '409': { description: INVITATION_ALREADY_ACCEPTED or INVITATION_REVOKED }
+        '410': { description: INVITATION_EXPIRED }
+
+  /api/v1/invitations/accept:
+    post:
+      tags: [Invitations]
+      summary: Accept an Organizer or Volunteer Checker invitation
+      description: Requires an authenticated, active, email-verified EventSync account whose email matches the invitation. Preserves existing roles and history without creating duplicate accounts or automatic session assignments.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16 }
+      responses:
+        '200':
+          description: Role added to existing verified account
+          content:
+            application/json:
+              example:
+                user: { id: 7, email: bob@example.com, full_name: Bob User, is_verified: true, active_roles: [organizer, participant], active_role: organizer }
+                csrf_token: xyz123
+        '400': { description: INVALID_INVITATION_TOKEN }
+        '401': { description: UNAUTHORIZED (existing account must sign in first) }
+        '403': { description: ACCOUNT_NOT_ACTIVATED, ACCOUNT_INACTIVE, EMAIL_MISMATCH, or FORBIDDEN }
+        '409': { description: SIGNUP_AND_ACTIVATION_REQUIRED, ROLE_ALREADY_ACTIVE, INVITATION_REVOKED, or INVITATION_ALREADY_ACCEPTED }
+        '410': { description: INVITATION_EXPIRED }
+
+  /api/v1/volunteer/invitations/preview:
+    get:
+      tags: [Volunteer]
+      summary: Preview a Volunteer Checker invitation token
+      description: Non-mutating validation restricted strictly to Volunteer Checker invitations.
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string, minLength: 16 } }
+      responses:
+        '200':
+          description: Valid pending Volunteer Checker invitation preview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleInvitationPreview' }
+        '400':
+          description: INVALID_INVITATION_TOKEN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: EMAIL_MISMATCH or non-volunteer invitation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '409':
+          description: INVITATION_ALREADY_ACCEPTED or INVITATION_REVOKED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '410':
+          description: INVITATION_EXPIRED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/volunteer/invitations/accept:
+    post:
+      tags: [Volunteer]
+      summary: Accept Volunteer Checker invitation (Volunteer-only compatibility route)
+      description: Delegates to the unified invitation service with expected_target_role=volunteer; requires existing active, verified matching account.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16 }
+            example: { token: invite_secret_token }
+      responses:
+        '200':
+          description: Invitation accepted and active_role switched to volunteer
+          content:
+            application/json:
+              example:
+                user: { id: 7, email: bob@example.com, full_name: Bob Volunteer, active_roles: [participant, volunteer], active_role: volunteer }
+                csrf_token: xyz123
+        '400':
+          description: INVALID_INVITATION_TOKEN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: ACCOUNT_NOT_ACTIVATED, EMAIL_MISMATCH, or non-volunteer invitation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '409':
+          description: SIGNUP_AND_ACTIVATION_REQUIRED or ROLE_ALREADY_ACTIVE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '410':
+          description: INVITATION_EXPIRED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/volunteer/sessions:
+    get:
+      tags: [Volunteer]
+      summary: View actively assigned sessions
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: Assigned sessions
+          content:
+            application/json:
+              example:
+                sessions:
+                  - { assignment_id: 2, session_id: 5, event_id: 1, event_title: Cloud Day, session_title: Postgres Locking, venue: Room A, starts_at: '2026-12-16T10:00:00Z', ends_at: '2026-12-16T11:00:00Z', capacity: 30, confirmed_registrations: 12, remaining_capacity: 18, active_checkins: 9, status: scheduled, assigned_at: '2026-12-16T08:00:00Z' }
+
+  /api/v1/volunteer/sessions/{session_id}/participants:
+    get:
+      tags: [Volunteer]
+      summary: View confirmed participants eligible for check-in in an assigned session
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+        - { name: q, in: query, required: false, schema: { type: string }, description: Search by participant name or registration_code }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: Eligible confirmed participants
+          content:
+            application/json:
+              example:
+                participants:
+                  - { registration_id: 4, registration_code: REG-4A8F12C90B11, participant_id: 10, full_name: Alice Rao, email: 'al***@example.com', checked_in: false, active_checkin_id: null, has_pending_correction: false }
+                pagination: { page: 1, page_size: 1, total: 1, total_pages: 1 }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/volunteer/checkins:
+    post:
+      tags: [Volunteer]
+      summary: Validate token and submit participant check-in
+      description: |
+        Requires active volunteer role and active volunteer assignment for the token's session.
+        Atomically consumes the short-lived token and records the check-in.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16 }
+            example: { token: d4E9f... }
+      responses:
+        '201':
+          description: Check-in accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckinResult' }
+        '400':
+          description: INVALID_TOKEN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: VOLUNTEER_NOT_ASSIGNED or FORBIDDEN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '409':
+          description: DUPLICATE_CHECKIN, TOKEN_ALREADY_USED, TOKEN_REVOKED, REGISTRATION_CANCELLED, or CHECKIN_WINDOW_NOT_OPEN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '410':
+          description: TOKEN_EXPIRED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/volunteer/corrections:
+    get:
+      tags: [Volunteer]
+      summary: List correction requests submitted by this volunteer
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: Volunteer correction requests
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  corrections:
+                    type: array
+                    items: { $ref: '#/components/schemas/CorrectionRecord' }
+    post:
+      tags: [Volunteer]
+      summary: Submit attendance correction request
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registration_id, correction_type, reason]
+              properties:
+                registration_id: { type: integer }
+                correction_type: { type: string, enum: [mark_present, mark_absent] }
+                target_checkin_id: { type: integer, nullable: true }
+                reason: { type: string, minLength: 1 }
+            example: { registration_id: 4, correction_type: mark_present, reason: Participant badge scanner offline }
+      responses:
+        '201':
+          description: Correction request queued for organizer approval
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CorrectionRecord' }
+        '409':
+          description: PENDING_CORRECTION_EXISTS, REGISTRATION_NOT_CONFIRMED, or CORRECTION_NO_LONGER_APPLICABLE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/organizer/events:
+    get:
+      tags: [Organizer]
+      summary: List organizer events and sessions
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [draft, published, cancelled, completed] } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: Organizer events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: '#/components/schemas/EventWithSessions' }
+                  pagination: { $ref: '#/components/schemas/PaginationMeta' }
+    post:
+      tags: [Organizer]
+      summary: Create an event
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: string, nullable: true }
+            example: { title: Winter Tech Workshops, description: Hands-on systems track }
+      responses:
+        '201':
+          description: Event created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventWithSessions' }
+
+  /api/v1/organizer/events/{event_id}:
+    patch:
+      tags: [Organizer]
+      summary: Update or publish/cancel an event
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: event_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                description: { type: string, nullable: true }
+                status: { type: string, enum: [draft, published, cancelled, completed] }
+            example: { status: published }
+      responses:
+        '200':
+          description: Event updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventWithSessions' }
+        '409':
+          description: ACTIVE_SESSIONS_EXIST when cancelling with active child sessions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/organizer/events/{event_id}/sessions:
+    post:
+      tags: [Organizer]
+      summary: Create a session within an owned event
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: event_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, starts_at, ends_at, capacity, cancellation_deadline]
+              properties:
+                title: { type: string }
+                description: { type: string, nullable: true }
+                venue: { type: string, nullable: true }
+                starts_at: { type: string, format: date-time }
+                ends_at: { type: string, format: date-time }
+                capacity: { type: integer, minimum: 1 }
+                cancellation_deadline: { type: string, format: date-time }
+            example:
+              title: PostgreSQL Concurrency Lab
+              venue: Hall B
+              starts_at: '2026-12-20T10:00:00Z'
+              ends_at: '2026-12-20T11:30:00Z'
+              capacity: 40
+              cancellation_deadline: '2026-12-20T09:00:00Z'
+      responses:
+        '201':
+          description: Session created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionSummary' }
+
+  /api/v1/organizer/sessions/{session_id}:
+    patch:
+      tags: [Organizer]
+      summary: Update session details or status
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                venue: { type: string, nullable: true }
+                starts_at: { type: string, format: date-time }
+                ends_at: { type: string, format: date-time }
+                cancellation_deadline: { type: string, format: date-time }
+                status: { type: string, enum: [scheduled, ongoing, completed, cancelled] }
+      responses:
+        '200':
+          description: Session updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionSummary' }
+
+  /api/v1/organizer/sessions/{session_id}/capacity:
+    patch:
+      tags: [Organizer]
+      summary: Update session seat capacity
+      description: Rejects capacity reduction below current confirmed registrations count.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [capacity]
+              properties:
+                capacity: { type: integer, minimum: 1 }
+            example: { capacity: 50 }
+      responses:
+        '200':
+          description: Capacity updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionSummary' }
+        '409':
+          description: CAPACITY_REDUCTION_REJECTED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/organizer/sessions/{session_id}/registrations:
+    get:
+      tags: [Organizer]
+      summary: View session registrations and attendance status
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+        - { name: q, in: query, required: false, schema: { type: string }, description: Search participant name, email, or registration_code }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [confirmed, cancelled, checked_in, absent] } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: Session roster and counts
+          content:
+            application/json:
+              example:
+                session_id: 5
+                session_title: PostgreSQL Concurrency Lab
+                capacity: 40
+                cancellation_deadline: '2026-12-20T09:00:00Z'
+                confirmed_registrations: 12
+                remaining_capacity: 28
+                active_checkins: 9
+                registrations: []
+                pagination: { page: 1, page_size: 20, total: 0, total_pages: 1 }
+
+  /api/v1/organizer/registrations/{registration_id}:
+    get:
+      tags: [Organizer]
+      summary: View detailed registration, check-in, and token metadata for an owned session
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: registration_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Registration details (never exposes raw check-in token or token_hash)
+          content:
+            application/json:
+              example:
+                registration_id: 4
+                registration_code: REG-4A8F12C90B11
+                status: confirmed
+                registered_at: '2026-12-16T09:00:00Z'
+                cancelled_at: null
+                participant: { id: 10, full_name: Alice Rao, email: alice@example.com }
+                event: { id: 1, title: Winter Tech Workshops }
+                session: { id: 5, title: PostgreSQL Concurrency Lab, venue: Hall B, starts_at: '2026-12-20T10:00:00Z', ends_at: '2026-12-20T11:30:00Z', cancellation_deadline: '2026-12-20T09:00:00Z' }
+                checked_in: true
+                active_checkin: { checkin_id: 9, source: volunteer_scan, checked_in_at: '2026-12-20T10:02:00Z', checked_in_by: 7, checked_in_by_name: Bob Volunteer, is_active: true }
+                has_pending_correction: false
+                pending_correction_id: null
+                latest_token_metadata: { id: 12, status: used, issued_at: '2026-12-16T09:00:00Z', expires_at: '2026-12-16T09:15:00Z', used_at: '2026-12-20T10:02:00Z', revoked_at: null }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Registration not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/organizer/volunteers:
+    get:
+      tags: [Organizer]
+      summary: List active users holding the volunteer role for session assignment
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: Active volunteers directory
+          content:
+            application/json:
+              example:
+                volunteers:
+                  - { id: 7, full_name: Bob Volunteer, email: bob@example.com, is_active: true, role_assigned_at: '2026-12-16T08:00:00Z' }
+                pagination: { page: 1, page_size: 1, total: 1, total_pages: 1 }
+
+  /api/v1/organizer/volunteer-invitations:
+    get:
+      tags: [Organizer]
+      summary: List volunteer invitations sent by organizer
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [pending, accepted, revoked, expired] } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: Invitations list (computes effective expired status when pending expires_at has elapsed)
+          content:
+            application/json:
+              example: { invitations: [], pagination: { page: 1, page_size: 20, total: 0, total_pages: 1 } }
+    post:
+      tags: [Organizer]
+      summary: Invite a Volunteer Checker
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+            example: { email: volunteer@example.com }
+      responses:
+        '201':
+          description: Invitation created (returns one-time invitation_token for dispatch)
+          content:
+            application/json:
+              example:
+                id: 3
+                email: volunteer@example.com
+                status: pending
+                invitation_token: raw_invite_secret
+
+  /api/v1/organizer/volunteer-invitations/{invitation_id}/resend:
+    post:
+      tags: [Organizer]
+      summary: Resend an owned pending or expired volunteer invitation
+      description: Rotates the invitation token hash, extends expiration, and dispatches a fresh invitation email.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: invitation_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Invitation resent with rotated token
+          content:
+            application/json:
+              example: { id: 3, status: pending, resent_count: 1 }
+
+  /api/v1/organizer/volunteer-invitations/{invitation_id}/revoke:
+    post:
+      tags: [Organizer]
+      summary: Revoke a pending volunteer invitation
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: invitation_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Invitation revoked
+          content:
+            application/json:
+              example: { id: 3, status: revoked }
+
+  /api/v1/organizer/sessions/{session_id}/volunteers:
+    get:
+      tags: [Organizer]
+      summary: List volunteer assignments for an owned session
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Session volunteer assignments
+          content:
+            application/json:
+              example:
+                session_id: 5
+                assignments:
+                  - { id: 2, volunteer_id: 7, volunteer_name: Bob Volunteer, volunteer_email: bob@example.com, volunteer_account_active: true, session_id: 5, assigned_by: 1, is_active: true, assigned_at: '2026-12-16T08:00:00Z', revoked_at: null }
+    post:
+      tags: [Organizer]
+      summary: Assign a volunteer to a session
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [volunteer_id]
+              properties:
+                volunteer_id: { type: integer }
+            example: { volunteer_id: 7 }
+      responses:
+        '201':
+          description: Volunteer assigned
+          content:
+            application/json:
+              example: { id: 2, volunteer_id: 7, session_id: 5, is_active: true }
+
+  /api/v1/organizer/sessions/{session_id}/volunteers/{volunteer_id}/revoke:
+    post:
+      tags: [Organizer]
+      summary: Revoke a volunteer session assignment
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+        - { name: volunteer_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Assignment revoked
+          content:
+            application/json:
+              example: { id: 2, volunteer_id: 7, session_id: 5, is_active: false }
+
+  /api/v1/organizer/corrections:
+    get:
+      tags: [Organizer]
+      summary: List attendance correction requests for managed events
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: query, required: false, schema: { type: integer } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [pending, approved, rejected] } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: Correction requests
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  corrections:
+                    type: array
+                    items: { $ref: '#/components/schemas/CorrectionRecord' }
+                  pagination: { $ref: '#/components/schemas/PaginationMeta' }
+
+  /api/v1/organizer/corrections/{correction_id}/approve:
+    post:
+      tags: [Organizer]
+      summary: Approve pending volunteer correction request
+      description: Revalidates current attendance state; returns 409 CORRECTION_NO_LONGER_APPLICABLE if obsolete.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: correction_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                review_note: { type: string, nullable: true }
+      responses:
+        '200':
+          description: Approved and applied
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CorrectionRecord' }
+        '409':
+          description: CORRECTION_NO_LONGER_APPLICABLE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/organizer/corrections/{correction_id}/reject:
+    post:
+      tags: [Organizer]
+      summary: Reject pending volunteer correction request
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: correction_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                review_note: { type: string, nullable: true }
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CorrectionRecord' }
+
+  /api/v1/organizer/corrections/direct:
+    post:
+      tags: [Organizer]
+      summary: Perform direct organizer attendance correction
+      description: Requires confirmed registration and mandatory reason; preserves original check-in rows.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registration_id, correction_type, reason]
+              properties:
+                registration_id: { type: integer }
+                correction_type: { type: string, enum: [mark_present, mark_absent] }
+                target_checkin_id: { type: integer, nullable: true }
+                reason: { type: string, minLength: 1 }
+            example: { registration_id: 4, correction_type: mark_absent, target_checkin_id: 9, reason: Wrong attendee scanned }
+      responses:
+        '201':
+          description: Direct correction applied
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CorrectionRecord' }
+        '409':
+          description: REGISTRATION_NOT_CONFIRMED, PENDING_CORRECTION_EXISTS, or CORRECTION_NO_LONGER_APPLICABLE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/v1/organizer/audit-logs:
+    get:
+      tags: [Organizer]
+      summary: View immutable audit history scoped strictly to organizer-owned events
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: query, required: false, schema: { type: integer }, description: Must belong to the authenticated organizer }
+        - { name: entity_type, in: query, schema: { type: string } }
+        - { name: result, in: query, schema: { type: string, enum: [accepted, rejected] } }
+        - { name: action, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 100, maximum: 500 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: Audit log entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  audit_logs:
+                    type: array
+                    items: { $ref: '#/components/schemas/AuditLogEntry' }
+                  pagination: { $ref: '#/components/schemas/PaginationMeta' }
+
+  /api/v1/organizer/events/{event_id}/stats:
+    get:
+      tags: [Organizer]
+      summary: View live event and session statistics snapshot
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Authoritative event stats
+          content:
+            application/json:
+              example:
+                scope: organizer
+                event_id: 1
+                event_status: published
+                active_volunteer_assignments_count: 3
+                latest_outbox_id: 44
+                snapshot_at: '2026-12-16T10:15:00Z'
+                sessions: []
+
+  /api/v1/organizer/users/{user_id}/deactivate:
+    post:
+      tags: [Organizer]
+      deprecated: true
+      summary: Retired Organizer user deactivation endpoint (returns 403 FORBIDDEN)
+      description: Platform-wide account suspension is restricted exclusively to Administrators under /api/v1/admin/users/{user_id}/suspend.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: user_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/organizer/users/{user_id}/roles/{role}/revoke:
+    post:
+      tags: [Organizer]
+      deprecated: true
+      summary: Retired Organizer global role revocation endpoint (returns 403 FORBIDDEN)
+      description: Global role revocation is restricted exclusively to Administrators under /api/v1/admin/users/{user_id}/roles/{role}/revoke.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: user_id, in: path, required: true, schema: { type: integer } }
+        - { name: role, in: path, required: true, schema: { type: string, enum: [participant, volunteer, organizer, admin] } }
+      responses:
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/admin/users:
+    get:
+      tags: [Admin]
+      summary: List platform user accounts
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: role, in: query, required: false, schema: { type: string, enum: [participant, volunteer, organizer, admin] } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [active, suspended, pending_activation] } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200': { description: Paginated platform users }
+
+  /api/v1/admin/users/{user_id}:
+    get:
+      tags: [Admin]
+      summary: Inspect user details, role history, and recent audit activity
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: user_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: User detail record }
+
+  /api/v1/admin/users/{user_id}/suspend:
+    post:
+      tags: [Admin]
+      summary: Suspend a user account
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: user_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: User suspended and volunteer assignments revoked }
+        '409': { description: Self-suspension or last-admin suspension rejected }
+
+  /api/v1/admin/users/{user_id}/reactivate:
+    post:
+      tags: [Admin]
+      summary: Reactivate a suspended user account
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: user_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: User reactivated }
+
+  /api/v1/admin/users/{user_id}/roles/{role}/revoke:
+    post:
+      tags: [Admin]
+      summary: Revoke an active global role from a user
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: user_id, in: path, required: true, schema: { type: integer } }
+        - { name: role, in: path, required: true, schema: { type: string, enum: [participant, volunteer, organizer, admin] } }
+      responses:
+        '200': { description: Role revoked }
+        '409': { description: Self-admin or last-admin revocation rejected }
+
+  /api/v1/admin/invitations:
+    get:
+      tags: [Admin]
+      summary: List Organizer and Volunteer Checker invitations
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: target_role, in: query, required: false, schema: { type: string, enum: [organizer, volunteer] } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [pending, accepted, revoked, expired] } }
+        - { name: inviter_id, in: query, required: false, schema: { type: integer } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: Paginated role invitations }
+    post:
+      tags: [Admin]
+      summary: Send an Organizer or Volunteer Checker invitation
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, target_role]
+              properties:
+                email: { type: string, format: email }
+                target_role: { type: string, enum: [organizer, volunteer] }
+      responses:
+        '201': { description: Invitation created and email dispatched }
+        '403': { description: Forbidden target role (e.g., admin) }
+
+  /api/v1/admin/invitations/{invitation_id}:
+    get:
+      tags: [Admin]
+      summary: View invitation details
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: invitation_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Invitation detail }
+
+  /api/v1/admin/invitations/{invitation_id}/resend:
+    post:
+      tags: [Admin]
+      summary: Rotate token and resend an invitation email
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: invitation_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Invitation resent }
+
+  /api/v1/admin/invitations/{invitation_id}/revoke:
+    post:
+      tags: [Admin]
+      summary: Revoke a pending invitation
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: invitation_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Invitation revoked }
+
+  /api/v1/admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: Query platform-wide audit history
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: actor_user_id, in: query, required: false, schema: { type: integer } }
+        - { name: actor_role, in: query, required: false, schema: { type: string, enum: [participant, volunteer, organizer, admin] } }
+        - { name: entity_type, in: query, required: false, schema: { type: string } }
+        - { name: action, in: query, required: false, schema: { type: string } }
+        - { name: result, in: query, required: false, schema: { type: string, enum: [accepted, rejected] } }
+        - { name: limit, in: query, required: false, schema: { type: integer, default: 100 } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200': { description: Paginated audit entries }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/admin/events:
+    get:
+      tags: [Admin]
+      summary: List all events across the platform
+      description: Requires active admin role. Enforces platform-wide visibility with organizer attribution without impersonation.
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [draft, published, cancelled, completed] } }
+        - { name: organizer_id, in: query, required: false, schema: { type: integer } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200': { description: Paginated platform events with child sessions and organizer summary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Create an event as Administrator
+      description: Creates a draft event defaulting owner to Administrator or optional verified active Organizer. Records actor_role=admin in audit_logs.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: string, nullable: true, maxLength: 5000 }
+                organizer_id: { type: integer, nullable: true }
+      responses:
+        '201': { description: Draft event created }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Target organizer account missing or inactive }
+        '409': { description: Target organizer lacks active organizer role }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/admin/events/{event_id}:
+    get:
+      tags: [Admin]
+      summary: View any event details and sessions
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Event details with child sessions and organizer info }
+        '404': { description: EVENT_NOT_FOUND }
+    patch:
+      tags: [Admin]
+      summary: Update, publish, or cancel any event
+      description: Preserves ACTIVE_SESSIONS_EXIST cancellation restriction and emits SSE/audit logs with actor_role=admin.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: event_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: string, nullable: true, maxLength: 5000 }
+                status: { type: string, enum: [draft, published, cancelled, completed] }
+      responses:
+        '200': { description: Event updated }
+        '404': { description: EVENT_NOT_FOUND }
+        '409': { description: ACTIVE_SESSIONS_EXIST }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/admin/events/{event_id}/stats:
+    get:
+      tags: [Admin]
+      summary: Authoritative event live statistics
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Authoritative event and session capacity/attendance metrics }
+        '404': { description: EVENT_NOT_FOUND }
+
+  /api/v1/admin/sessions:
+    get:
+      tags: [Admin]
+      summary: List sessions across all platform events
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: query, required: false, schema: { type: integer } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [scheduled, ongoing, completed, cancelled] } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200': { description: Paginated session summaries enriched with event and organizer context }
+
+  /api/v1/admin/sessions/{session_id}:
+    get:
+      tags: [Admin]
+      summary: View single session details and live counts
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Detailed session summary }
+        '404': { description: SESSION_NOT_FOUND }
+    patch:
+      tags: [Admin]
+      summary: Edit any session details or status
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: string, nullable: true }
+                venue: { type: string, nullable: true }
+                starts_at: { type: string, format: date-time }
+                ends_at: { type: string, format: date-time }
+                cancellation_deadline: { type: string, format: date-time }
+                status: { type: string, enum: [scheduled, ongoing, completed, cancelled] }
+      responses:
+        '200': { description: Session updated }
+        '404': { description: SESSION_NOT_FOUND }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/admin/events/{event_id}/sessions:
+    post:
+      tags: [Admin]
+      summary: Create a session under any event
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: event_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, starts_at, ends_at, capacity, cancellation_deadline]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: string, nullable: true }
+                venue: { type: string, nullable: true }
+                starts_at: { type: string, format: date-time }
+                ends_at: { type: string, format: date-time }
+                capacity: { type: integer, minimum: 1, maximum: 100000 }
+                cancellation_deadline: { type: string, format: date-time }
+      responses:
+        '201': { description: Session created }
+        '404': { description: EVENT_NOT_FOUND }
+        '409': { description: EVENT_CANCELLED }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/admin/sessions/{session_id}/capacity:
+    patch:
+      tags: [Admin]
+      summary: Manage session capacity
+      description: Rejects reductions below confirmed registration count (CAPACITY_REDUCTION_REJECTED) and logs accepted/rejected audits with actor_role=admin.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [capacity]
+              properties:
+                capacity: { type: integer, minimum: 1, maximum: 100000 }
+      responses:
+        '200': { description: Capacity updated }
+        '404': { description: SESSION_NOT_FOUND }
+        '409': { description: CAPACITY_REDUCTION_REJECTED }
+
+  /api/v1/admin/volunteers:
+    get:
+      tags: [Admin]
+      summary: List active Volunteer Checker accounts for session assignment
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200': { description: Paginated active volunteer directory }
+
+  /api/v1/admin/sessions/{session_id}/volunteers:
+    get:
+      tags: [Admin]
+      summary: List volunteer assignments for any session
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Session volunteer assignments }
+    post:
+      tags: [Admin]
+      summary: Assign an active Volunteer Checker to a session
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [volunteer_id]
+              properties:
+                volunteer_id: { type: integer, minimum: 1 }
+      responses:
+        '201': { description: Volunteer assigned to session }
+        '404': { description: VOLUNTEER_NOT_FOUND or SESSION_NOT_FOUND }
+        '409': { description: INVALID_VOLUNTEER_ROLE or ALREADY_ASSIGNED }
+
+  /api/v1/admin/sessions/{session_id}/volunteers/{volunteer_id}/revoke:
+    post:
+      tags: [Admin]
+      summary: Revoke a session volunteer assignment
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+        - { name: volunteer_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Assignment revoked }
+        '404': { description: SESSION_NOT_FOUND or ASSIGNMENT_NOT_FOUND }
+
+  /api/v1/admin/registrations:
+    get:
+      tags: [Admin]
+      summary: View participant registrations across all events and sessions
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: query, required: false, schema: { type: integer } }
+        - { name: session_id, in: query, required: false, schema: { type: integer } }
+        - { name: participant_id, in: query, required: false, schema: { type: integer } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [confirmed, cancelled, checked_in, absent] } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200': { description: Paginated platform registration roster }
+
+  /api/v1/admin/sessions/{session_id}/registrations:
+    get:
+      tags: [Admin]
+      summary: View session registration and attendance roster
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [confirmed, cancelled, checked_in, absent] } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200': { description: Session roster without raw check-in tokens }
+        '404': { description: SESSION_NOT_FOUND }
+
+  /api/v1/admin/registrations/{registration_id}:
+    get:
+      tags: [Admin]
+      summary: Inspect detailed participant registration, check-in, correction, and token metadata
+      description: Never exposes raw check-in tokens or token hashes.
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: registration_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Detailed registration inspection record }
+        '404': { description: REGISTRATION_NOT_FOUND }
+
+  /api/v1/admin/checkins:
+    get:
+      tags: [Admin]
+      summary: Inspect check-in records and history across sessions
+      description: Oversight-only read endpoint. Normal check-ins still require POST /api/v1/volunteer/checkins with a valid token and assigned Volunteer Checker; Administrator attendance changes use the correction workflow.
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: query, required: false, schema: { type: integer } }
+        - { name: session_id, in: query, required: false, schema: { type: integer } }
+        - { name: registration_id, in: query, required: false, schema: { type: integer } }
+        - { name: is_active, in: query, required: false, schema: { type: boolean } }
+        - { name: source, in: query, required: false, schema: { type: string, enum: [volunteer_scan, correction] } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200': { description: Paginated check-in history }
+
+  /api/v1/admin/corrections:
+    get:
+      tags: [Admin]
+      summary: List attendance corrections across the platform
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: query, required: false, schema: { type: integer } }
+        - { name: session_id, in: query, required: false, schema: { type: integer } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [pending, approved, rejected] } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: page_size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200': { description: Paginated corrections enriched with event, session, participant, and requester details }
+
+  /api/v1/admin/corrections/{correction_id}/approve:
+    post:
+      tags: [Admin]
+      summary: Approve a pending attendance correction request
+      description: Revalidates current state before applying change. Rejects self-approval (403 FORBIDDEN). Preserves actor_role=admin.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: correction_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                review_note: { type: string, nullable: true, maxLength: 1000 }
+      responses:
+        '200': { description: Correction approved and applied }
+        '403': { description: SELF_APPROVAL_FORBIDDEN or missing admin role }
+        '404': { description: CORRECTION_NOT_FOUND }
+        '409': { description: CORRECTION_NO_LONGER_APPLICABLE or CORRECTION_WINDOW_CLOSED }
+
+  /api/v1/admin/corrections/{correction_id}/reject:
+    post:
+      tags: [Admin]
+      summary: Reject a pending attendance correction request
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: correction_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                review_note: { type: string, nullable: true, maxLength: 1000 }
+      responses:
+        '200': { description: Correction rejected }
+        '404': { description: CORRECTION_NOT_FOUND }
+        '409': { description: CORRECTION_NO_LONGER_APPLICABLE }
+
+  /api/v1/admin/corrections/direct:
+    post:
+      tags: [Admin]
+      summary: Perform direct Administrator attendance correction with mandatory reason
+      description: Requires confirmed registration, no pending correction, and valid correction window. Preserves original check-in history and records actor_role=admin.
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registration_id, correction_type, reason]
+              properties:
+                registration_id: { type: integer, minimum: 1 }
+                correction_type: { type: string, enum: [mark_present, mark_absent] }
+                target_checkin_id: { type: integer, nullable: true }
+                reason: { type: string, minLength: 3, maxLength: 1000 }
+      responses:
+        '201': { description: Direct correction applied }
+        '404': { description: REGISTRATION_NOT_FOUND }
+        '409': { description: REGISTRATION_NOT_CONFIRMED, PENDING_CORRECTION_EXISTS, CORRECTION_NO_LONGER_APPLICABLE, or CORRECTION_WINDOW_CLOSED }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/sse/participant:
+    get:
+      tags: [SSE]
+      summary: Participant SSE stream
+      description: Scoped strictly to authenticated participant's registrations, check-ins, and corrections.
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: text/event-stream
+
+  /api/v1/sse/volunteer/sessions/{session_id}:
+    get:
+      tags: [SSE]
+      summary: Volunteer session SSE stream
+      description: Requires active volunteer role and active volunteer assignment for session_id.
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: text/event-stream
+
+  /api/v1/sse/organizer/events/{event_id}:
+    get:
+      tags: [SSE]
+      summary: Organizer event SSE stream
+      description: Requires active organizer role and ownership of event_id.
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: text/event-stream
+
+  /api/v1/sse/admin/events/{event_id}:
+    get:
+      tags: [SSE]
+      summary: Administrator event SSE stream
+      description: Requires active admin role. Provides live snapshot and updates for any event_id without impersonation.
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: event_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: text/event-stream

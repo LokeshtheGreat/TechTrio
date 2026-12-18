@@ -1,0 +1,399 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin: Session Oversight — EventSync</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#006A63',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#99EFE5',
+        'light-on-secondary-container': '#003733',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FB',
+        'light-on-background': '#191C1E',
+        'light-surface': '#F7F9FB',
+        'light-surface-dim': '#D8DADC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F6',
+        'light-surface-container': '#ECEEF0',
+        'light-surface-container-high': '#E6E8EA',
+        'light-surface-container-highest': '#E0E3E5',
+        'light-on-surface': '#191C1E',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2D3133',
+        'light-inverse-on-surface': '#EFF1F3',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#80D5CB',
+        'dark-on-secondary': '#003733',
+        'dark-secondary-container': '#007068',
+        'dark-on-secondary-container': '#9AF0E5',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFFFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101415',
+        'dark-on-background': '#E0E3E5',
+        'dark-surface': '#101415',
+        'dark-surface-dim': '#101415',
+        'dark-surface-bright': '#363A3B',
+        'dark-surface-container-lowest': '#0B0F10',
+        'dark-surface-container-low': '#191C1E',
+        'dark-surface-container': '#1D2022',
+        'dark-surface-container-high': '#272A2C',
+        'dark-surface-container-highest': '#323537',
+        'dark-on-surface': '#E0E3E5',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E0E3E5',
+        'dark-inverse-on-surface': '#2D3133',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Geist:wght@400;500;600&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Dedicated Admin Console Sidebar -->
+  <aside aria-label="Administrator navigation" class="hidden lg:flex flex-col w-64 shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="h-16 px-4 flex items-center gap-2.5 border-b border-light-outline-variant">
+      <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">admin_panel_settings</span></span>
+      <div>
+        <span class="font-headline text-headline-md text-light-on-surface block leading-none">EventSync</span>
+        <span class="font-label text-label-sm text-light-primary">Administrator Console</span>
+      </div>
+    </div>
+
+    <nav class="flex-1 p-3 flex flex-col gap-1">
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">dashboard</span><span class="font-label text-label-lg">Overview</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">manage_accounts</span><span class="font-label text-label-lg">User Management</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">supervisor_account</span><span class="font-label text-label-lg">Organizer Management</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">event</span><span class="font-label text-label-lg">Event Oversight</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded bg-light-surface-variant text-light-primary"><span class="material-symbols-outlined text-[18px]">schedule</span><span class="font-label text-label-lg">Session Oversight</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">history</span><span class="font-label text-label-lg">Audit History</span></a>
+      <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">shield_person</span><span class="font-label text-label-lg">Profile &amp; Security</span></a>
+
+      <div class="mt-4 pt-4 border-t border-light-outline-variant flex flex-col gap-1">
+        <span class="px-3 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wide">Operational Workspaces</span>
+        <a href="#" class="flex items-center justify-between px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm"><span>Organizer Console</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>
+        <a href="#" class="flex items-center justify-between px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm"><span>Volunteer Checker</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>
+        <a href="#" class="flex items-center justify-between px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm"><span>Participant View</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>
+      </div>
+    </nav>
+
+    <div class="p-3 border-t border-light-outline-variant flex items-center justify-between gap-2">
+      <div>
+        <p class="font-label text-label-sm text-light-on-surface">Elena Rostova</p>
+        <p class="font-body text-body-sm text-light-on-surface-variant">Signed in as Administrator</p>
+      </div>
+      <button type="button" aria-label="Sign out" class="p-1.5 rounded hover:bg-light-surface-container-low text-light-on-surface-variant cursor-pointer"><span class="material-symbols-outlined text-[18px]">logout</span></button>
+    </div>
+  </aside>
+
+  <div id="mobile-nav-drawer" hidden role="dialog" aria-modal="true" aria-label="Administrator navigation" class="fixed inset-0 z-40 lg:hidden flex">
+    <div data-drawer-backdrop class="fixed inset-0 bg-light-on-surface/40"></div>
+    <aside class="relative z-50 w-72 max-w-[85vw] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col h-full">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-light-outline-variant">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">admin_panel_settings</span></span>
+          <div><span class="font-headline text-headline-md text-light-on-surface block leading-none">EventSync</span><span class="font-label text-label-sm text-light-primary">Administrator Console</span></div>
+        </div>
+        <button type="button" data-drawer-close aria-label="Close navigation menu" class="p-1.5 rounded hover:bg-light-surface-container-low text-light-on-surface-variant cursor-pointer"><span class="material-symbols-outlined text-[20px]">close</span></button>
+      </div>
+      <nav class="flex-1 p-3 flex flex-col gap-1 overflow-y-auto">
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">dashboard</span><span class="font-label text-label-lg">Overview</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">manage_accounts</span><span class="font-label text-label-lg">User Management</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">supervisor_account</span><span class="font-label text-label-lg">Organizer Management</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">event</span><span class="font-label text-label-lg">Event Oversight</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded bg-light-surface-variant text-light-primary"><span class="material-symbols-outlined text-[18px]">schedule</span><span class="font-label text-label-lg">Session Oversight</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">history</span><span class="font-label text-label-lg">Audit History</span></a>
+        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]">shield_person</span><span class="font-label text-label-lg">Profile &amp; Security</span></a>
+        <div class="mt-4 pt-4 border-t border-light-outline-variant flex flex-col gap-1">
+          <span class="px-3 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wide">Operational Workspaces</span>
+          <a href="#" class="flex items-center justify-between px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm"><span>Organizer Console</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>
+          <a href="#" class="flex items-center justify-between px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm"><span>Volunteer Checker</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>
+          <a href="#" class="flex items-center justify-between px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm"><span>Participant View</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>
+        </div>
+      </nav>
+      <div class="p-3 border-t border-light-outline-variant flex items-center justify-between gap-2">
+        <div><p class="font-label text-label-sm text-light-on-surface">Elena Rostova</p><p class="font-body text-body-sm text-light-on-surface-variant">Signed in as Administrator</p></div>
+        <button type="button" aria-label="Sign out" class="p-1.5 rounded hover:bg-light-surface-container-low text-light-on-surface-variant cursor-pointer"><span class="material-symbols-outlined text-[18px]">logout</span></button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant min-h-16 py-2 px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" id="open-mobile-nav" aria-label="Open navigation menu" class="lg:hidden p-2 rounded border border-light-outline-variant text-light-on-surface shrink-0 cursor-pointer"><span class="material-symbols-outlined text-[20px]">menu</span></button>
+        <div class="min-w-0">
+          <h1 class="font-headline text-headline-md text-light-on-surface truncate">Session Oversight</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant hidden sm:block">Inspect capacity, confirmed seats, check-in counts, and volunteer assignments across all sessions</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="#" class="px-3.5 py-1.5 rounded border border-light-outline-variant hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface">Open Check-In Console</a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto flex flex-col gap-5">
+      <!-- Search & Filters -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="relative flex-1 min-w-0">
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+          <input id="session-search" type="search" placeholder="Search by session name, parent event, or organizer..." class="w-full h-10 pl-9 pr-3 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="session-status-filter" aria-label="Filter by session status" class="h-10 px-3 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface">
+            <option value="all">All Statuses</option>
+            <option value="Check-In Open">Check-In Open</option>
+            <option value="Scheduled">Scheduled</option>
+            <option value="Full">Full</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Sessions Table (Desktop) & Cards (Mobile) -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
+                <th class="py-3 px-4 font-label text-label-sm text-light-on-surface-variant">Session &amp; Parent Event</th>
+                <th class="py-3 px-4 font-label text-label-sm text-light-on-surface-variant">Organizer &amp; Venue</th>
+                <th class="py-3 px-4 font-label text-label-sm text-light-on-surface-variant">Time (UTC)</th>
+                <th class="py-3 px-4 font-label text-label-sm text-light-on-surface-variant">Capacity</th>
+                <th class="py-3 px-4 font-label text-label-sm text-light-on-surface-variant">Checked In</th>
+                <th class="py-3 px-4 font-label text-label-sm text-light-on-surface-variant">Status</th>
+                <th class="py-3 px-4 font-label text-label-sm text-light-on-surface-variant text-right">Inspect</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-tbody" class="divide-y divide-light-outline-variant">
+              <tr data-status="Check-In Open" data-search="postgres locking lab winter systems summit priya nair civic tech hall">
+                <td class="py-3.5 px-4">
+                  <p class="font-label text-label-lg text-light-on-surface">Postgres Locking Lab</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Winter Systems Summit</p>
+                </td>
+                <td class="py-3.5 px-4">
+                  <p class="font-body text-body-md text-light-on-surface">Priya Nair</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Civic Tech Hall · Room A</p>
+                </td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Dec 16 · 09:30–11:30</td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-on-surface tabular-nums">38 / 40 (2 left)</td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-primary tabular-nums">31 / 38</td>
+                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Check-In Open</span></td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                  <a href="#" class="font-label text-label-sm text-light-primary hover:underline mr-3">Roster</a>
+                  <a href="#" class="font-label text-label-sm text-light-on-surface hover:underline">Attendance</a>
+                </td>
+              </tr>
+              <tr data-status="Full" data-search="distributed consensus workshop winter systems summit priya nair civic tech hall">
+                <td class="py-3.5 px-4">
+                  <p class="font-label text-label-lg text-light-on-surface">Distributed Consensus Workshop</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Winter Systems Summit</p>
+                </td>
+                <td class="py-3.5 px-4">
+                  <p class="font-body text-body-md text-light-on-surface">Priya Nair</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Civic Tech Hall · Room B</p>
+                </td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Dec 16 · 13:00–15:00</td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-on-surface tabular-nums">30 / 30 (0 left)</td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-on-surface-variant tabular-nums">0 / 30</td>
+                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-warning-container text-on-warning-container font-label text-label-sm">Full</span></td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                  <a href="#" class="font-label text-label-sm text-light-primary hover:underline mr-3">Roster</a>
+                  <a href="#" class="font-label text-label-sm text-light-on-surface hover:underline">Assignments</a>
+                </td>
+              </tr>
+              <tr data-status="Scheduled" data-search="incident response drill cloud reliability workshops marcus vance northgate">
+                <td class="py-3.5 px-4">
+                  <p class="font-label text-label-lg text-light-on-surface">Incident Response Drill</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Cloud Reliability Workshops</p>
+                </td>
+                <td class="py-3.5 px-4">
+                  <p class="font-body text-body-md text-light-on-surface">Marcus Vance</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Northgate Campus · Lab 4</p>
+                </td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Dec 18 · 10:00–12:00</td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-on-surface tabular-nums">24 / 35 (11 left)</td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-on-surface-variant tabular-nums">0 / 24</td>
+                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-light-surface-variant text-light-primary font-label text-label-sm">Scheduled</span></td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                  <a href="#" class="font-label text-label-sm text-light-primary hover:underline mr-3">Roster</a>
+                  <a href="#" class="font-label text-label-sm text-light-on-surface hover:underline">Assignments</a>
+                </td>
+              </tr>
+              <tr data-status="Completed" data-search="aria patterns &amp; keyboard audits frontend accessibility clinic hannah cho harbor">
+                <td class="py-3.5 px-4">
+                  <p class="font-label text-label-lg text-light-on-surface">ARIA Patterns &amp; Keyboard Audits</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Frontend Accessibility Clinic</p>
+                </td>
+                <td class="py-3.5 px-4">
+                  <p class="font-body text-body-md text-light-on-surface">Hannah Cho</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Harbor Innovation Center</p>
+                </td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Dec 15 · 14:00–16:00</td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-on-surface tabular-nums">22 / 25 (3 left)</td>
+                <td class="py-3.5 px-4 font-mono text-mono-sm text-light-secondary tabular-nums">20 / 22</td>
+                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm">Completed</span></td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                  <a href="#" class="font-label text-label-sm text-light-primary hover:underline mr-3">Roster</a>
+                  <a href="#" class="font-label text-label-sm text-light-on-surface hover:underline">Attendance</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="sessions-mobile" class="md:hidden divide-y divide-light-outline-variant">
+          <article class="p-4 flex flex-col gap-2" data-status="Check-In Open" data-search="postgres locking lab winter systems summit priya nair civic tech hall">
+            <div class="flex items-start justify-between gap-2">
+              <div><p class="font-label text-label-lg">Postgres Locking Lab</p><p class="font-body text-body-sm text-light-on-surface-variant">Winter Systems Summit · Priya Nair</p></div>
+              <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Check-In Open</span>
+            </div>
+            <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Dec 16 · 09:30–11:30 · 38/40 seats · 31 checked in</p>
+            <div class="flex justify-end gap-4"><a href="#" class="font-label text-label-sm text-light-primary hover:underline">Roster</a><a href="#" class="font-label text-label-sm hover:underline">Attendance</a></div>
+          </article>
+          <article class="p-4 flex flex-col gap-2" data-status="Full" data-search="distributed consensus workshop winter systems summit priya nair civic tech hall">
+            <div class="flex items-start justify-between gap-2">
+              <div><p class="font-label text-label-lg">Distributed Consensus Workshop</p><p class="font-body text-body-sm text-light-on-surface-variant">Winter Systems Summit · Priya Nair</p></div>
+              <span class="px-2 py-0.5 rounded bg-warning-container text-on-warning-container font-label text-label-sm">Full</span>
+            </div>
+            <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Dec 16 · 13:00–15:00 · 30/30 seats</p>
+            <div class="flex justify-end gap-4"><a href="#" class="font-label text-label-sm text-light-primary hover:underline">Roster</a><a href="#" class="font-label text-label-sm hover:underline">Assignments</a></div>
+          </article>
+        </div>
+
+        <div id="sessions-empty" hidden class="p-10 text-center flex flex-col items-center gap-2">
+          <span class="material-symbols-outlined text-[32px] text-light-on-surface-variant">schedule</span>
+          <p class="font-headline text-headline-md text-light-on-surface">No matching sessions</p>
+          <p class="font-body text-body-md text-light-on-surface-variant">Try clearing your search or selecting a different session status.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const searchEl = document.getElementById('session-search');
+    const statusEl = document.getElementById('session-status-filter');
+    const rows = Array.from(document.querySelectorAll('#sessions-tbody tr, #sessions-mobile article'));
+    const emptyEl = document.getElementById('sessions-empty');
+
+    function filterSessions() {
+      const q = searchEl.value.trim().toLowerCase();
+      const st = statusEl.value;
+      let count = 0;
+      rows.forEach((r) => {
+        const ok = (!q || r.dataset.search.includes(q)) && (st === 'all' || r.dataset.status === st);
+        r.hidden = !ok;
+        if (ok) count++;
+      });
+      emptyEl.hidden = count > 0;
+    }
+
+    searchEl.addEventListener('input', filterSessions);
+    statusEl.addEventListener('change', filterSessions);
+    const drawer = document.getElementById('mobile-nav-drawer');
+    document.getElementById('open-mobile-nav').addEventListener('click', () => { drawer.hidden = false; });
+    drawer.querySelectorAll('[data-drawer-close], [data-drawer-backdrop]').forEach((el) => el.addEventListener('click', () => { drawer.hidden = true; }));
+  </script>
+
+
+</body></html>
