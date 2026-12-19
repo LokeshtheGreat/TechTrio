@@ -6,6 +6,7 @@ from eventsync.models.user import (
     VALID_ROLES,
     VALID_VERIFICATION_SOURCES,
     AccountActivationToken,
+    PasswordResetToken,
     User,
     UserRole,
 )
@@ -26,6 +27,7 @@ __all__ = [
     "INVITABLE_ROLES",
     "INVITER_ROLES",
     "OutboxEvent",
+    "PasswordResetToken",
     "Registration",
     "RoleInvitation",
     "Session",

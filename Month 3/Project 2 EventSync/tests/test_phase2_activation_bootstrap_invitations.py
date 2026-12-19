@@ -329,6 +329,7 @@ def test_staff_login_and_admin_user_lifecycle_protections(client, app):
 def test_invitation_lifecycle_existing_unverified_preview_privacy_and_email_links(client, app):
     with app.app_context():
         admin_user = create_user_with_roles("invadmin@example.com", "Inv Admin", "Password123!", ["admin"])
+        admin_user_id = admin_user.id
         org_user = create_user_with_roles("invorg@example.com", "Inv Org", "Password123!", ["organizer"])
         part_user = create_user_with_roles(
             "verified@example.com",
@@ -490,7 +491,7 @@ def test_invitation_lifecycle_existing_unverified_preview_privacy_and_email_link
     with app.app_context():
         admin_audit = db.session.scalar(
             select(AuditLog)
-            .where(AuditLog.actor_user_id == admin_user.id, AuditLog.action == "ROLE_INVITE_CREATE")
+            .where(AuditLog.actor_user_id == admin_user_id, AuditLog.action == "ROLE_INVITE")
             .order_by(AuditLog.id.desc())
         )
         assert admin_audit is not None and admin_audit.actor_role == "admin"
@@ -553,19 +554,34 @@ def test_postgres_concurrent_activation_and_invitation_acceptance(app):
 
 
 def test_promote_existing_admin_success_preserves_roles_and_audits(app):
+    from eventsync.services.admin_service import promote_existing_initial_admin
+
     with app.app_context():
         user = create_user_with_roles("lokeshwar6248@gmail.com", "Lokeshwar L", "ExistingPass123!", ["participant"])
         original_hash = user.password_hash
         original_id = user.id
 
+    is_pg = str(app.config.get("SQLALCHEMY_DATABASE_URI") or "").startswith("postgresql")
     runner = app.test_cli_runner()
     res = runner.invoke(
         args=["promote-existing-admin", "--email", "lokeshwar6248@gmail.com"],
         input="ExistingPass123!\n",
     )
-    assert res.exit_code == 0, res.output
-    assert "Administrator promoted" in res.output
-    assert "ExistingPass123!" not in res.output
+    if is_pg:
+        # Production safety guard refuses CLI promotion against eventsync_test unless explicitly overridden
+        assert res.exit_code != 0
+        assert "eventsync_test" in res.output
+        with app.app_context():
+            promoted_info = promote_existing_initial_admin(
+                email="lokeshwar6248@gmail.com",
+                password="ExistingPass123!",
+                required_pg_database="eventsync_test",
+            )
+            assert sorted(promoted_info["active_roles"]) == ["admin", "participant"]
+    else:
+        assert res.exit_code == 0, res.output
+        assert "Administrator promoted" in res.output
+        assert "ExistingPass123!" not in res.output
 
     with app.app_context():
         promoted = db.session.scalar(select(User).where(User.id == original_id))
@@ -654,11 +670,12 @@ def test_promote_existing_admin_atomicity_and_wrong_database_refusal(app, monkey
             raise RuntimeError("Simulated audit write failure")
 
         monkeypatch.setattr(admin_service, "record_accepted_audit", _boom)
+        is_pg = str(app.config.get("SQLALCHEMY_DATABASE_URI") or "").startswith("postgresql")
         with pytest.raises(RuntimeError, match="Simulated audit write failure"):
             admin_service.promote_existing_initial_admin(
                 email="atomic@example.com",
                 password="GoodPass123!",
-                required_pg_database=None,
+                required_pg_database="eventsync_test" if is_pg else None,
             )
         assert db.session.scalar(select(UserRole.id).where(UserRole.role == "admin")) is None
         assert db.session.scalar(select(AuditLog.id).where(AuditLog.action == "ADMIN_BOOTSTRAP")) is None

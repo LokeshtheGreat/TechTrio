@@ -3,6 +3,7 @@ from __future__ import annotations
 from flask import Blueprint, g, jsonify, request
 
 from eventsync.auth import auth_required
+from eventsync.errors import AppError
 from eventsync.extensions import db
 from eventsync.schemas import (
     AssignVolunteerRequest,

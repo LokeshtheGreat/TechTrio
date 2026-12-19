@@ -39,13 +39,25 @@ export interface UserProfile {
 export interface SignupResponse {
   user: UserProfile;
   activation_required: boolean;
+  pending_invitation_role?: Role | null;
   message: string;
+}
+
+export interface ActivateInvitationOutcome {
+  status: 'accepted' | 'error';
+  target_role?: Role;
+  code?: string;
+  message?: string;
+  active_roles?: Role[];
 }
 
 export interface ActivateAccountResponse {
   activated: boolean;
   email: string;
   message: string;
+  user?: UserProfile;
+  csrf_token?: string;
+  invitation?: ActivateInvitationOutcome | null;
 }
 
 export interface RoleAssignment {

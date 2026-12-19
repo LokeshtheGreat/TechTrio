@@ -23,6 +23,18 @@ def preview_invitation():
     ), 200
 
 
+@invitations_bp.post("/preview")
+@csrf_required
+def preview_invitation_post():
+    payload = AcceptInvitationRequest.model_validate(request.get_json(silent=True) or {})
+    return jsonify(
+        invitation_service.preview_invitation(
+            payload.token,
+            authenticated_user_id=session.get("user_id"),
+        )
+    ), 200
+
+
 @invitations_bp.post("/accept")
 @csrf_required
 def accept_invitation():

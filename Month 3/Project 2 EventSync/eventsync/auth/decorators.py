@@ -47,6 +47,10 @@ def load_current_identity() -> tuple[User, set[str]]:
         session.clear()
         raise AppError("ACCOUNT_INACTIVE", "This account is inactive or unavailable.", status_code=401)
 
+    if session.get("sv") != user.session_version:
+        session.clear()
+        raise AppError("UNAUTHORIZED", "Your session is no longer valid. Please sign in again.", status_code=401)
+
     if user.email_verified_at is None:
         session.clear()
         raise AppError(

@@ -436,3 +436,55 @@ def send_role_invitation_email(
             "expires_at": expires_at_iso,
         },
     )
+
+
+def send_password_reset_email(
+    *,
+    recipient: str,
+    full_name: str,
+    raw_token: str,
+    expires_at_iso: str,
+) -> EmailDeliveryResult:
+    """Send single-use password reset link via Brevo without logging raw tokens or credentials."""
+    reset_url = _build_link("/reset-password", raw_token)
+    formatted_expiry = _format_utc_expiry(expires_at_iso)
+    clean_name = full_name.strip() or "EventSync user"
+    subject = "Reset your EventSync password"
+
+    text_body = (
+        f"Hello {clean_name},\n\n"
+        "We received a request to reset the password for your EventSync account.\n"
+        "Open the single-use link below to choose a new password:\n\n"
+        f"{reset_url}\n\n"
+        f"This link expires on {formatted_expiry}.\n"
+        "If you did not request a password reset, you can safely ignore this email.\n"
+    )
+    html_body = _render_branded_html(
+        heading="Reset Your Password",
+        greeting=f"Hello {clean_name},",
+        intro_html="We received a request to reset your <strong>EventSync</strong> account password.",
+        reason_text="Use the button below to choose a new password. Existing signed-in sessions will be signed out automatically after the change.",
+        cta_label="Reset Password",
+        action_url=reset_url,
+        expiry_text=f"This single-use reset link expires on {formatted_expiry}.",
+        footer_note="If you did not request a password reset, your password has not been changed and you can ignore this email.",
+    )
+    idempotency_key = _build_idempotency_key(
+        kind="password_reset",
+        recipient=recipient,
+        raw_token=raw_token,
+    )
+    return _deliver_email(
+        recipient=recipient,
+        recipient_name=clean_name,
+        subject=subject,
+        text_body=text_body,
+        html_body=html_body,
+        idempotency_key=idempotency_key,
+        metadata={
+            "kind": "password_reset",
+            "token": raw_token,
+            "url": reset_url,
+            "expires_at": expires_at_iso,
+        },
+    )

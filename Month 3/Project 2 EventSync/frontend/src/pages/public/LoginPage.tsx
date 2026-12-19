@@ -7,6 +7,8 @@ import { Alert, Button } from '../../components/ui';
 interface LoginRouteState {
   from?: string;
   prefillEmail?: string;
+  invitationToken?: string;
+  autoAcceptInvitation?: boolean;
 }
 
 export function LoginPage() {
@@ -29,7 +31,17 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login(email.trim(), password, 'participant');
-      navigate(returnTo || '/me/registrations', { replace: true });
+      navigate(returnTo || '/me/registrations', {
+        replace: true,
+        ...(routeState?.invitationToken
+          ? {
+              state: {
+                invitationToken: routeState.invitationToken,
+                autoAcceptInvitation: routeState.autoAcceptInvitation,
+              },
+            }
+          : {}),
+      });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ROLE_NOT_ACTIVE') {
         setShowStaffPrompt(true);
@@ -113,6 +125,11 @@ export function LoginPage() {
           <Button type="submit" disabled={submitting} className="w-full">
             {submitting ? 'Signing in...' : 'Sign In as Participant'}
           </Button>
+          <div className="text-right">
+            <Link to="/forgot-password" className="font-label text-label-sm text-light-primary hover:underline">
+              Forgot password?
+            </Link>
+          </div>
         </form>
 
         <div className="pt-3 border-t border-light-outline-variant flex flex-col gap-2.5 text-body-sm text-light-on-surface-variant">

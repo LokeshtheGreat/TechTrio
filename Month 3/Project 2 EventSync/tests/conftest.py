@@ -25,6 +25,7 @@ _EVENTSYNC_DATA_TABLES = (
     "registrations",
     "sessions",
     "events",
+    "password_reset_tokens",
     "account_activation_tokens",
     "user_roles",
     "users",
@@ -42,6 +43,11 @@ def _get_pg_test_url() -> str | None:
     if not url.startswith("postgresql"):
         return None
     test_host, test_port, db_name = _parse_pg_target(url)
+    parsed_user = (urllib.parse.urlparse(url.replace("+psycopg2", "")).username or "").lower()
+    if "prod" in parsed_user:
+        raise RuntimeError(
+            "SAFETY GUARD: Refusing PostgreSQL tests with production database credentials."
+        )
     if db_name != "eventsync_test":
         raise RuntimeError(
             f"SAFETY GUARD: Refusing destructive PostgreSQL tests against database '{db_name}'. "
@@ -172,14 +178,15 @@ def create_user_with_roles(
     roles: list[str],
     *,
     verified: bool = True,
+    is_active: bool = True,
 ) -> User:
     now = datetime.now(timezone.utc)
     user = User(
         email=email.lower(),
         password_hash=hash_password(password),
         full_name=full_name,
-        is_active=True,
-        suspended_at=None,
+        is_active=is_active,
+        suspended_at=None if is_active else now,
         email_verified_at=now if verified else None,
         verification_source="email_token" if verified else None,
     )
@@ -209,3 +216,13 @@ def future_window(offset_minutes: int = 10, duration_minutes: int = 60, cancel_b
     ends = starts + timedelta(minutes=duration_minutes)
     cancel_dl = starts - timedelta(minutes=cancel_before_start_minutes)
     return starts, ends, cancel_dl
+
+
+@pytest.fixture()
+def synthetic_dataset(app):
+    """Provide a deterministic, isolated synthetic EventSync dataset and verify cleanup."""
+    from tests.synthetic_fixtures import cleanup_synthetic_dataset, seed_synthetic_dataset
+
+    dataset = seed_synthetic_dataset()
+    yield dataset
+    cleanup_synthetic_dataset()

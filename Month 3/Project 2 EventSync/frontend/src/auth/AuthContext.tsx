@@ -7,7 +7,12 @@ interface AuthContextValue {
   loading: boolean;
   refreshMe: () => Promise<UserProfile | null>;
   login: (email: string, password: string, requestedRole?: Role) => Promise<UserProfile>;
-  signup: (payload: { email: string; password: string; full_name: string }) => Promise<SignupResponse>;
+  signup: (payload: {
+    email: string;
+    password: string;
+    full_name: string;
+    invitation_token?: string;
+  }) => Promise<SignupResponse>;
   logout: () => Promise<void>;
   switchRole: (role: Role) => Promise<UserProfile>;
   setAuthenticatedUser: (profile: UserProfile) => void;
@@ -78,7 +83,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signup = useCallback(
-    async (payload: { email: string; password: string; full_name: string }): Promise<SignupResponse> => {
+    async (payload: {
+      email: string;
+      password: string;
+      full_name: string;
+      invitation_token?: string;
+    }): Promise<SignupResponse> => {
       return apiRequest<SignupResponse>('/auth/signup', {
         method: 'POST',
         body: payload,

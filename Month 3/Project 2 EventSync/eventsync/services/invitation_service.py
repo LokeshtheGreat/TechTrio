@@ -76,6 +76,185 @@ def _invite_ttl_hours() -> int:
     return int(hours)
 
 
+def is_inviter_still_authorized(inv: RoleInvitation) -> bool:
+    """Verify the invitation issuer remains active, verified, and holds the issuing role."""
+    inviter = db.session.get(User, inv.invited_by)
+    if inviter is None or not inviter.is_active or inviter.email_verified_at is None:
+        return False
+    active_role_id = db.session.scalar(
+        select(UserRole.id).where(
+            UserRole.user_id == inviter.id,
+            UserRole.role == inv.invited_by_role,
+            UserRole.is_active.is_(True),
+        )
+    )
+    return active_role_id is not None
+
+
+def _invitation_rejection_reason(
+    inv: RoleInvitation,
+    *,
+    now: datetime,
+    target_email: str | None = None,
+    current_roles: set[str] | None = None,
+) -> tuple[str, str, int] | None:
+    """Validate lifecycle state, email ownership, role eligibility, and inviter authorization."""
+    if inv.target_role not in INVITABLE_ROLES:
+        return ("FORBIDDEN", "This invitation role is not permitted.", 403)
+    if target_email is not None and inv.email.lower() != target_email.strip().lower():
+        return (
+            "EMAIL_MISMATCH",
+            "This invitation was sent to a different email address.",
+            403,
+        )
+    if inv.status == "accepted":
+        return ("INVITATION_ALREADY_ACCEPTED", "This invitation has already been accepted.", 409)
+    if inv.status == "revoked":
+        return (
+            "INVITATION_REVOKED",
+            "This invitation has been cancelled by its sender and can no longer be accepted.",
+            409,
+        )
+    if inv.status == "expired" or _as_utc(inv.expires_at) <= now:
+        return ("INVITATION_EXPIRED", "This invitation has expired.", 410)
+    if not is_inviter_still_authorized(inv):
+        return (
+            "INVITER_UNAUTHORIZED",
+            "This invitation is no longer active because the sender's permissions changed.",
+            403,
+        )
+    if current_roles is not None and inv.target_role in current_roles:
+        return (
+            "ROLE_ALREADY_ACTIVE",
+            f"Your account already holds the {_role_display(inv.target_role)} role.",
+            409,
+        )
+    return None
+
+
+def validate_invitation_for_signup(*, raw_token: str, normalized_email: str) -> RoleInvitation:
+    """Validate a raw invitation token prior to binding it to a newly registered account."""
+    digest = hash_token(raw_token)
+    inv = db.session.scalar(select(RoleInvitation).where(RoleInvitation.token_hash == digest))
+    if inv is None:
+        db.session.rollback()
+        record_rejected_audit(
+            actor_user_id=None,
+            actor_role="participant",
+            action="ROLE_INVITE_SIGNUP_BIND",
+            entity_type="role_invitation",
+            reason_code="INVALID_INVITATION_TOKEN",
+            new_state={"email": normalized_email},
+        )
+        raise AppError("INVALID_INVITATION_TOKEN", "This invitation link is invalid.", status_code=400)
+
+    rejection = _invitation_rejection_reason(inv, now=utcnow(), target_email=normalized_email)
+    if rejection is not None:
+        code, message, status_code = rejection
+        inv_id = inv.id
+        db.session.rollback()
+        record_rejected_audit(
+            actor_user_id=None,
+            actor_role="participant",
+            action="ROLE_INVITE_SIGNUP_BIND",
+            entity_type="role_invitation",
+            entity_id=inv_id,
+            reason_code=code,
+            new_state={"email": normalized_email},
+        )
+        raise AppError(code, message, status_code=status_code)
+    return inv
+
+
+def complete_bound_invitation_during_activation(
+    *,
+    user: User,
+    current_roles: set[str],
+    inv: RoleInvitation | None,
+    now: datetime,
+) -> tuple[dict, dict | None]:
+    """Complete or safely reject a signup-bound invitation during atomic email verification.
+
+    Returns (invitation_outcome_payload, deferred_rejected_audit_kwargs).
+    """
+    if inv is None:
+        return (
+            {
+                "status": "error",
+                "code": "INVALID_INVITATION_TOKEN",
+                "message": "The associated invitation could not be found.",
+            },
+            {
+                "actor_user_id": user.id,
+                "actor_role": "participant",
+                "action": "ROLE_INVITE_ACCEPT",
+                "entity_type": "role_invitation",
+                "reason_code": "INVALID_INVITATION_TOKEN",
+            },
+        )
+
+    actor_role_for_audit = "participant"
+    rejection = _invitation_rejection_reason(
+        inv,
+        now=now,
+        target_email=user.email,
+        current_roles=current_roles,
+    )
+    if rejection is not None:
+        code, message, _ = rejection
+        if code == "INVITATION_EXPIRED" and inv.status == "pending":
+            inv.status = "expired"
+        return (
+            {
+                "status": "error",
+                "code": code,
+                "message": message,
+                "target_role": inv.target_role,
+            },
+            {
+                "actor_user_id": user.id,
+                "actor_role": actor_role_for_audit,
+                "action": "ROLE_INVITE_ACCEPT",
+                "entity_type": "role_invitation",
+                "entity_id": inv.id,
+                "reason_code": code,
+            },
+        )
+
+    db.session.add(
+        UserRole(
+            user_id=user.id,
+            role=inv.target_role,
+            is_active=True,
+            assigned_by=inv.invited_by,
+        )
+    )
+    inv.status = "accepted"
+    inv.accepted_user_id = user.id
+    inv.accepted_at = now
+    db.session.flush()
+
+    updated_roles = sorted(current_roles | {inv.target_role})
+    record_accepted_audit(
+        actor_user_id=user.id,
+        actor_role=actor_role_for_audit,
+        action="ROLE_INVITE_ACCEPT",
+        entity_type="role_invitation",
+        entity_id=inv.id,
+        old_state={"active_roles": sorted(current_roles)},
+        new_state={"target_role": inv.target_role, "active_roles": updated_roles, "via": "account_activation"},
+    )
+    return (
+        {
+            "status": "accepted",
+            "target_role": inv.target_role,
+            "active_roles": updated_roles,
+            "message": f"{_role_display(inv.target_role)} access has been added to your account.",
+        },
+        None,
+    )
+
+
 def create_role_invitation(
     *,
     inviter_id: int,
@@ -760,6 +939,22 @@ def accept_invitation(
                 status_code=409,
             )
 
+        if not is_inviter_still_authorized(inv):
+            db.session.rollback()
+            record_rejected_audit(
+                actor_user_id=user.id,
+                actor_role=actor_role_for_audit,
+                action="ROLE_INVITE_ACCEPT",
+                entity_type="role_invitation",
+                entity_id=inv.id,
+                reason_code="INVITER_UNAUTHORIZED",
+            )
+            raise AppError(
+                "INVITER_UNAUTHORIZED",
+                "This invitation is no longer active because its sender's permissions changed.",
+                status_code=403,
+            )
+
         db.session.add(
             UserRole(
                 user_id=user.id,
@@ -795,6 +990,7 @@ def accept_invitation(
         db.session.commit()
 
         flask_session["active_role"] = inv.target_role
+        flask_session["sv"] = user.session_version
         csrf_token = ensure_csrf_token()
         return {
             "user": {

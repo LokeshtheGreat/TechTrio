@@ -37,6 +37,7 @@ from eventsync.models import (
     CheckinToken,
     CorrectionRequest,
     Event,
+    PasswordResetToken,
     Registration,
     RoleInvitation,
     Session,
@@ -309,3 +310,30 @@ def lock_role_invitation_by_hash(token_hash: str, *, for_update: bool = True) ->
         .execution_options(populate_existing=True)
     )
     return db.session.scalars(stmt).first()
+
+
+def lock_password_reset_token_by_hash(token_hash: str, *, for_update: bool = True) -> PasswordResetToken | None:
+    stmt = (
+        select(PasswordResetToken)
+        .where(PasswordResetToken.token_hash == token_hash)
+        .with_for_update(read=not for_update)
+        .execution_options(populate_existing=True)
+    )
+    return db.session.scalars(stmt).first()
+
+
+def lock_unused_password_reset_tokens_for_user(
+    user_id: int, *, for_update: bool = True
+) -> list[PasswordResetToken]:
+    stmt = (
+        select(PasswordResetToken)
+        .where(
+            PasswordResetToken.user_id == user_id,
+            PasswordResetToken.used_at.is_(None),
+            PasswordResetToken.revoked_at.is_(None),
+        )
+        .order_by(PasswordResetToken.id.asc())
+        .with_for_update(read=not for_update)
+        .execution_options(populate_existing=True)
+    )
+    return list(db.session.scalars(stmt).all())

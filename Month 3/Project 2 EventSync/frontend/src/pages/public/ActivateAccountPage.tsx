@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import { ApiError, formatApiErrorMessage } from '../../api/errors';
 import type { ActivateAccountResponse } from '../../api/types';
+import { roleHomePath, useAuth } from '../../auth/AuthContext';
 import { Alert, Button } from '../../components/ui';
+import { formatRoleLabel } from '../../utils/labels';
 
 // Prevent React StrictMode double-invocation from consuming the single-use token twice.
 const inFlightActivations = new Map<string, Promise<ActivateAccountResponse>>();
@@ -22,7 +24,10 @@ function activateOnce(token: string): Promise<ActivateAccountResponse> {
 
 export function ActivateAccountPage() {
   const [searchParams] = useSearchParams();
-  const rawToken = (searchParams.get('token') ?? '').trim();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { setAuthenticatedUser } = useAuth();
+  const [rawToken] = useState(() => (searchParams.get('token') ?? '').trim());
 
   const [loading, setLoading] = useState<boolean>(Boolean(rawToken));
   const [activatedResult, setActivatedResult] = useState<ActivateAccountResponse | null>(null);
@@ -37,6 +42,12 @@ export function ActivateAccountPage() {
   const [resendError, setResendError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (searchParams.has('token')) {
+      window.history.replaceState(window.history.state, '', location.pathname);
+    }
+  }, [location.pathname, searchParams]);
+
+  useEffect(() => {
     if (!rawToken) return;
     let active = true;
     setLoading(true);
@@ -44,7 +55,13 @@ export function ActivateAccountPage() {
     activateOnce(rawToken)
       .then((res) => {
         if (!active) return;
+        if (res.user) {
+          setAuthenticatedUser({ ...res.user, csrf_token: res.csrf_token });
+        }
         setActivatedResult(res);
+        if (res.user && res.invitation?.status === 'accepted') {
+          navigate(roleHomePath(res.user.active_role), { replace: true });
+        }
       })
       .catch((err) => {
         if (!active) return;
@@ -59,7 +76,7 @@ export function ActivateAccountPage() {
     return () => {
       active = false;
     };
-  }, [rawToken]);
+  }, [navigate, rawToken, setAuthenticatedUser]);
 
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,16 +132,17 @@ export function ActivateAccountPage() {
         {!loading && activatedResult && (
           <div className="flex flex-col gap-4">
             <Alert variant="success">{activatedResult.message}</Alert>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              If you were joining through an Organizer or Volunteer Checker invitation, sign in first and reopen the
-              invitation link in your email.
-            </p>
+            {activatedResult.invitation?.status === 'error' && (
+              <Alert variant="warning">
+                {activatedResult.invitation.message ||
+                  'Your account is active, but the pending invitation could not be applied. Ask your organizer or administrator for a fresh invitation if needed.'}
+              </Alert>
+            )}
             <Link
-              to="/login"
-              state={{ prefillEmail: activatedResult.email }}
+              to={roleHomePath(activatedResult.user?.active_role)}
               className="inline-flex items-center justify-center px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
             >
-              Continue to Sign In
+              Open {formatRoleLabel(activatedResult.user?.active_role ?? 'participant')} Workspace
             </Link>
           </div>
         )}

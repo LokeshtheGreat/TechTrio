@@ -16,17 +16,24 @@ from eventsync.auth.security import (
 )
 from eventsync.errors import AppError
 from eventsync.extensions import db
-from eventsync.models import AccountActivationToken, User, UserRole
+from eventsync.models import AccountActivationToken, PasswordResetToken, User, UserRole
 from eventsync.models.types import utcnow
 from eventsync.repositories.locks import (
     lock_activation_token_by_hash,
+    lock_password_reset_token_by_hash,
+    lock_role_invitation_by_id,
     lock_unused_activation_tokens_for_user,
+    lock_unused_password_reset_tokens_for_user,
     lock_user_roles_by_user,
     lock_users,
     run_with_deadlock_retry,
 )
 from eventsync.services.audit_service import record_accepted_audit, record_rejected_audit
-from eventsync.services.email_service import send_activation_email
+from eventsync.services.email_service import send_activation_email, send_password_reset_email
+from eventsync.services.invitation_service import (
+    complete_bound_invitation_during_activation,
+    validate_invitation_for_signup,
+)
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -58,7 +65,13 @@ def _serialize_user(user: User, active_roles: list[str], active_role: str | None
     }
 
 
-def signup_participant(*, email: str, password: str, full_name: str) -> dict:
+def signup_participant(
+    *,
+    email: str,
+    password: str,
+    full_name: str,
+    invitation_token: str | None = None,
+) -> dict:
     """Register an unverified Participant account and dispatch a single-use activation email."""
     normalized_email = email.strip().lower()
     existing = db.session.scalar(select(User).where(func.lower(User.email) == normalized_email))
@@ -73,6 +86,16 @@ def signup_participant(*, email: str, password: str, full_name: str) -> dict:
             new_state={"email": normalized_email},
         )
         raise AppError("EMAIL_ALREADY_EXISTS", "An account with this email address already exists.", status_code=409)
+
+    pending_invitation_id: int | None = None
+    bound_target_role: str | None = None
+    if invitation_token:
+        bound_inv = validate_invitation_for_signup(
+            raw_token=invitation_token,
+            normalized_email=normalized_email,
+        )
+        pending_invitation_id = bound_inv.id
+        bound_target_role = bound_inv.target_role
 
     now = utcnow()
     ttl_hours = int(current_app.config.get("ACTIVATION_TOKEN_TTL_HOURS") or 24)
@@ -105,6 +128,7 @@ def signup_participant(*, email: str, password: str, full_name: str) -> dict:
     activation_token = AccountActivationToken(
         user_id=user.id,
         token_hash=hash_token(raw_token),
+        pending_invitation_id=pending_invitation_id,
         issued_at=now,
         expires_at=now + timedelta(hours=ttl_hours),
     )
@@ -116,7 +140,12 @@ def signup_participant(*, email: str, password: str, full_name: str) -> dict:
         action="PARTICIPANT_SIGNUP",
         entity_type="user",
         entity_id=user.id,
-        new_state={"email": user.email, "role": "participant", "activation_required": True},
+        new_state={
+            "email": user.email,
+            "role": "participant",
+            "activation_required": True,
+            "has_pending_invitation": pending_invitation_id is not None,
+        },
     )
     user_payload = _serialize_user(user, ["participant"], "participant")
     expires_iso = activation_token.expires_at.isoformat()
@@ -131,13 +160,14 @@ def signup_participant(*, email: str, password: str, full_name: str) -> dict:
         expires_at_iso=expires_iso,
     )
     signup_msg = (
-        "Your Participant account was created. Check your email to activate your account before signing in."
+        "Your Participant account was created. Check your email to activate your account and continue."
         if delivery.accepted
         else "Your Participant account was created, but we could not send the verification email right now. Please request a new verification email from the activation page."
     )
     return {
         "user": user_payload,
         "activation_required": True,
+        "pending_invitation_role": bound_target_role,
         "email_accepted": delivery.accepted,
         "email_delivery_status": delivery.status,
         "message": signup_msg,
@@ -145,7 +175,7 @@ def signup_participant(*, email: str, password: str, full_name: str) -> dict:
 
 
 def activate_account(*, raw_token: str) -> dict:
-    """Verify and consume a single-use email activation token atomically."""
+    """Verify email activation token, complete any bound invitation atomically, and start a session."""
     digest = hash_token(raw_token)
     tok_lookup = db.session.scalar(
         select(AccountActivationToken).where(AccountActivationToken.token_hash == digest)
@@ -164,8 +194,8 @@ def activate_account(*, raw_token: str) -> dict:
     target_user_id = tok_lookup.user_id
     db.session.rollback()
 
-    def _tx() -> dict:
-        # Canonical lock order: users -> account_activation_tokens
+    def _tx() -> tuple[dict, str, list[str], str | None, dict | None, dict | None]:
+        # Canonical lock order: users -> account_activation_tokens -> user_roles -> role_invitations
         locked_users = lock_users([target_user_id], for_update=True)
         user = locked_users.get(target_user_id)
         if user is None:
@@ -267,6 +297,12 @@ def activate_account(*, raw_token: str) -> dict:
         user.email_verified_at = now
         user.verification_source = "email_token"
 
+        active_role_rows = lock_user_roles_by_user(user.id, for_update=True)
+        current_roles = {r.role for r in active_role_rows}
+        if "participant" not in current_roles:
+            db.session.add(UserRole(user_id=user.id, role="participant", is_active=True, assigned_by=None))
+            current_roles.add("participant")
+
         record_accepted_audit(
             actor_user_id=user.id,
             actor_role="participant",
@@ -276,14 +312,63 @@ def activate_account(*, raw_token: str) -> dict:
             old_state={"email_verified_at": None},
             new_state={"email_verified_at": now.isoformat(), "verification_source": "email_token"},
         )
-        db.session.commit()
-        return {
-            "activated": True,
-            "email": user.email,
-            "message": "Your email address is verified and your account is now active. You may sign in.",
-        }
 
-    return run_with_deadlock_retry(_tx)
+        invitation_outcome: dict | None = None
+        deferred_rejected_audit: dict | None = None
+        selected_role = _default_workspace_role(sorted(current_roles))
+
+        if tok.pending_invitation_id is not None:
+            inv = lock_role_invitation_by_id(tok.pending_invitation_id, for_update=True)
+            invitation_outcome, deferred_rejected_audit = complete_bound_invitation_during_activation(
+                user=user,
+                current_roles=current_roles,
+                inv=inv,
+                now=now,
+            )
+            if invitation_outcome.get("status") == "accepted":
+                current_roles.add(str(invitation_outcome["target_role"]))
+                selected_role = str(invitation_outcome["target_role"])
+
+        updated_roles = sorted(current_roles)
+        if selected_role not in updated_roles:
+            selected_role = _default_workspace_role(updated_roles)
+
+        user_payload = _serialize_user(user, updated_roles, selected_role)
+        session_version = int(user.session_version or 1)
+        db.session.commit()
+        return user_payload, user.email, session_version, selected_role, invitation_outcome, deferred_rejected_audit
+
+    user_payload, user_email, session_version, selected_role, invitation_outcome, deferred_rejected_audit = run_with_deadlock_retry(_tx)
+
+    if deferred_rejected_audit is not None:
+        record_rejected_audit(**deferred_rejected_audit)
+
+    # Establish an authenticated session for the newly verified account safely.
+    prev_user_id = session.get("user_id")
+    preserved_csrf = session.get("_csrf_token") if prev_user_id is None else None
+    session.clear()
+    if preserved_csrf:
+        session["_csrf_token"] = preserved_csrf
+    session["user_id"] = user_payload["id"]
+    session["active_role"] = selected_role
+    session["sv"] = session_version
+    session.permanent = True
+    csrf_token = ensure_csrf_token()
+
+    msg = "Your email address is verified and your account is now active."
+    if invitation_outcome and invitation_outcome.get("status") == "accepted":
+        role_name = invitation_outcome.get("target_role")
+        label = "Organizer" if role_name == "organizer" else "Volunteer Checker" if role_name == "volunteer" else "invited"
+        msg = f"Your email is verified and your {label} access is ready."
+
+    return {
+        "activated": True,
+        "email": user_email,
+        "message": msg,
+        "user": user_payload,
+        "csrf_token": csrf_token,
+        "invitation": invitation_outcome,
+    }
 
 
 def resend_activation(*, email: str) -> dict:
@@ -298,7 +383,8 @@ def resend_activation(*, email: str) -> dict:
         return generic_response
 
     ttl_hours = int(current_app.config.get("ACTIVATION_TOKEN_TTL_HOURS") or 24)
-    cooldown_sec = int(current_app.config.get("ACTIVATION_RESEND_COOLDOWN_SECONDS") or 60)
+    raw_cd = current_app.config.get("ACTIVATION_RESEND_COOLDOWN_SECONDS")
+    cooldown_sec = 60 if raw_cd is None else int(raw_cd)
 
     def _tx() -> tuple[str, str, str] | None:
         locked_users = lock_users([user_id], for_update=True)
@@ -309,8 +395,10 @@ def resend_activation(*, email: str) -> dict:
 
         unused_tokens = lock_unused_activation_tokens_for_user(user.id, for_update=True)
         now = utcnow()
+        carried_invitation_id: int | None = None
         if unused_tokens:
             latest = max(unused_tokens, key=lambda t: _as_utc(t.issued_at))
+            carried_invitation_id = latest.pending_invitation_id
             elapsed = (now - _as_utc(latest.issued_at)).total_seconds()
             if elapsed < cooldown_sec:
                 db.session.rollback()
@@ -325,11 +413,20 @@ def resend_activation(*, email: str) -> dict:
                 return None
             for old_tok in unused_tokens:
                 old_tok.revoked_at = now
+        else:
+            latest_any = db.session.scalar(
+                select(AccountActivationToken)
+                .where(AccountActivationToken.user_id == user.id)
+                .order_by(AccountActivationToken.issued_at.desc())
+            )
+            if latest_any is not None:
+                carried_invitation_id = latest_any.pending_invitation_id
 
         raw_token = generate_opaque_token()
         new_tok = AccountActivationToken(
             user_id=user.id,
             token_hash=hash_token(raw_token),
+            pending_invitation_id=carried_invitation_id,
             issued_at=now,
             expires_at=now + timedelta(hours=ttl_hours),
         )
@@ -452,6 +549,7 @@ def login_user(*, email: str, password: str, requested_role: str | None = None) 
     session.clear()
     session["user_id"] = user.id
     session["active_role"] = selected_role
+    session["sv"] = int(user.session_version or 1)
     session.permanent = True
     csrf_token = ensure_csrf_token()
 
@@ -561,3 +659,199 @@ def switch_active_role(user_id: int, target_role: str) -> dict:
         return _serialize_user(user, active_roles, target_role)
 
     return run_with_deadlock_retry(_tx)
+
+
+def request_password_reset(*, email: str) -> dict:
+    """Issue a single-use password reset token for eligible active verified accounts without enumeration."""
+    normalized_email = email.strip().lower()
+    generic_response = {
+        "message": "If an eligible account matches that email address, password reset instructions have been sent."
+    }
+    user_id = db.session.scalar(select(User.id).where(func.lower(User.email) == normalized_email))
+    db.session.rollback()
+    if user_id is None:
+        return generic_response
+
+    ttl_minutes = int(current_app.config.get("PASSWORD_RESET_TOKEN_TTL_MINUTES") or 60)
+    raw_cd = current_app.config.get("PASSWORD_RESET_COOLDOWN_SECONDS")
+    cooldown_sec = 60 if raw_cd is None else int(raw_cd)
+
+    def _tx() -> tuple[str, str, str] | None:
+        locked_users = lock_users([user_id], for_update=True)
+        user = locked_users.get(user_id)
+        if user is None or not user.is_active or user.email_verified_at is None:
+            db.session.rollback()
+            return None
+
+        unused_tokens = lock_unused_password_reset_tokens_for_user(user.id, for_update=True)
+        now = utcnow()
+        if unused_tokens:
+            latest = max(unused_tokens, key=lambda t: _as_utc(t.issued_at))
+            elapsed = (now - _as_utc(latest.issued_at)).total_seconds()
+            if elapsed < cooldown_sec:
+                db.session.rollback()
+                record_rejected_audit(
+                    actor_user_id=user.id,
+                    actor_role=None,
+                    action="PASSWORD_RESET_REQUEST",
+                    entity_type="user",
+                    entity_id=user.id,
+                    reason_code="RESET_THROTTLED",
+                )
+                return None
+            for old_tok in unused_tokens:
+                old_tok.revoked_at = now
+
+        raw_token = generate_opaque_token()
+        new_tok = PasswordResetToken(
+            user_id=user.id,
+            token_hash=hash_token(raw_token),
+            issued_at=now,
+            expires_at=now + timedelta(minutes=ttl_minutes),
+        )
+        db.session.add(new_tok)
+        record_accepted_audit(
+            actor_user_id=user.id,
+            actor_role=None,
+            action="PASSWORD_RESET_REQUEST",
+            entity_type="user",
+            entity_id=user.id,
+            new_state={"expires_at": new_tok.expires_at.isoformat()},
+        )
+        full_name = user.full_name
+        expires_iso = new_tok.expires_at.isoformat()
+        db.session.commit()
+        return raw_token, full_name, expires_iso
+
+    dispatch_info = run_with_deadlock_retry(_tx)
+    if dispatch_info is not None:
+        raw_token, full_name, expires_iso = dispatch_info
+        send_password_reset_email(
+            recipient=normalized_email,
+            full_name=full_name,
+            raw_token=raw_token,
+            expires_at_iso=expires_iso,
+        )
+    return generic_response
+
+
+def confirm_password_reset(*, raw_token: str, new_password: str) -> dict:
+    """Validate single-use reset token atomically, update password, and invalidate existing sessions."""
+    digest = hash_token(raw_token)
+    tok_lookup = db.session.scalar(
+        select(PasswordResetToken).where(PasswordResetToken.token_hash == digest)
+    )
+    if tok_lookup is None:
+        db.session.rollback()
+        record_rejected_audit(
+            actor_user_id=None,
+            actor_role=None,
+            action="PASSWORD_RESET_COMPLETE",
+            entity_type="password_reset_token",
+            reason_code="INVALID_RESET_TOKEN",
+        )
+        raise AppError("INVALID_RESET_TOKEN", "This password reset link is invalid.", status_code=400)
+
+    target_user_id = tok_lookup.user_id
+    db.session.rollback()
+
+    def _tx() -> None:
+        locked_users = lock_users([target_user_id], for_update=True)
+        user = locked_users.get(target_user_id)
+        if user is None:
+            db.session.rollback()
+            raise AppError("INVALID_RESET_TOKEN", "This password reset link is invalid.", status_code=400)
+        if not user.is_active:
+            db.session.rollback()
+            record_rejected_audit(
+                actor_user_id=user.id,
+                actor_role=None,
+                action="PASSWORD_RESET_COMPLETE",
+                entity_type="user",
+                entity_id=user.id,
+                reason_code="ACCOUNT_INACTIVE",
+            )
+            raise AppError("ACCOUNT_INACTIVE", "This account is suspended and cannot reset its password.", status_code=403)
+        if user.email_verified_at is None:
+            db.session.rollback()
+            record_rejected_audit(
+                actor_user_id=user.id,
+                actor_role=None,
+                action="PASSWORD_RESET_COMPLETE",
+                entity_type="user",
+                entity_id=user.id,
+                reason_code="ACCOUNT_NOT_ACTIVATED",
+            )
+            raise AppError(
+                "ACCOUNT_NOT_ACTIVATED",
+                "Please verify your email address before resetting your password.",
+                status_code=403,
+            )
+
+        tok = lock_password_reset_token_by_hash(digest, for_update=True)
+        if tok is None or tok.user_id != user.id:
+            db.session.rollback()
+            raise AppError("INVALID_RESET_TOKEN", "This password reset link is invalid.", status_code=400)
+        if tok.used_at is not None:
+            db.session.rollback()
+            record_rejected_audit(
+                actor_user_id=user.id,
+                actor_role=None,
+                action="PASSWORD_RESET_COMPLETE",
+                entity_type="password_reset_token",
+                entity_id=tok.id,
+                reason_code="RESET_TOKEN_ALREADY_USED",
+            )
+            raise AppError("RESET_TOKEN_ALREADY_USED", "This password reset link has already been used.", status_code=409)
+        if tok.revoked_at is not None:
+            db.session.rollback()
+            record_rejected_audit(
+                actor_user_id=user.id,
+                actor_role=None,
+                action="PASSWORD_RESET_COMPLETE",
+                entity_type="password_reset_token",
+                entity_id=tok.id,
+                reason_code="RESET_TOKEN_REVOKED",
+            )
+            raise AppError("RESET_TOKEN_REVOKED", "This password reset link is no longer valid because a newer reset email was sent.", status_code=409)
+
+        now = utcnow()
+        if _as_utc(tok.expires_at) <= now:
+            db.session.rollback()
+            record_rejected_audit(
+                actor_user_id=user.id,
+                actor_role=None,
+                action="PASSWORD_RESET_COMPLETE",
+                entity_type="password_reset_token",
+                entity_id=tok.id,
+                reason_code="RESET_TOKEN_EXPIRED",
+            )
+            raise AppError("RESET_TOKEN_EXPIRED", "This password reset link has expired. Request a new reset email.", status_code=410)
+
+        tok.used_at = now
+        unused_others = lock_unused_password_reset_tokens_for_user(user.id, for_update=True)
+        for other in unused_others:
+            if other.id != tok.id:
+                other.revoked_at = now
+
+        user.password_hash = hash_password(new_password)
+        user.session_version = int(user.session_version or 1) + 1
+
+        record_accepted_audit(
+            actor_user_id=user.id,
+            actor_role=None,
+            action="PASSWORD_RESET_COMPLETE",
+            entity_type="user",
+            entity_id=user.id,
+            new_state={"password_reset": True, "session_invalidated": True},
+        )
+        db.session.commit()
+
+    run_with_deadlock_retry(_tx)
+    session.clear()
+    csrf_token = ensure_csrf_token()
+    return {
+        "reset": True,
+        "message": "Your password has been updated. Please sign in with your new password.",
+        "csrf_token": csrf_token,
+    }

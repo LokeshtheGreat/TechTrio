@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import { ApiError, formatApiErrorMessage } from '../../api/errors';
@@ -8,12 +8,19 @@ import { Alert, Badge, Button } from '../../components/ui';
 import { formatDateTime } from '../../utils/datetime';
 import { formatRoleLabel } from '../../utils/labels';
 
+interface InviteAcceptRouteState {
+  invitationToken?: string;
+  autoAcceptInvitation?: boolean;
+}
+
 export function InviteAcceptPage() {
   const [searchParams] = useSearchParams();
-  const rawToken = (searchParams.get('token') ?? '').trim();
   const location = useLocation();
+  const routeState = (location.state as InviteAcceptRouteState | null) ?? null;
+  const [rawToken] = useState(() => (searchParams.get('token') ?? routeState?.invitationToken ?? '').trim());
   const navigate = useNavigate();
   const { user, logout, setAuthenticatedUser } = useAuth();
+  const autoAcceptedRef = useRef(false);
 
   const [preview, setPreview] = useState<RoleInvitationPreview | null>(null);
   const [loading, setLoading] = useState<boolean>(Boolean(rawToken));
@@ -29,7 +36,13 @@ export function InviteAcceptPage() {
   const [resendingActivation, setResendingActivation] = useState(false);
   const [activationNotice, setActivationNotice] = useState<string | null>(null);
 
-  const returnPath = `${location.pathname}${location.search}`;
+  const returnPath = location.pathname;
+
+  useEffect(() => {
+    if (searchParams.has('token')) {
+      window.history.replaceState(window.history.state, '', location.pathname);
+    }
+  }, [location.pathname, searchParams]);
 
   const loadPreview = useCallback(async () => {
     if (!rawToken) return;
@@ -38,7 +51,8 @@ export function InviteAcceptPage() {
     setIsEmailMismatch(false);
     try {
       const data = await apiRequest<RoleInvitationPreview>('/invitations/preview', {
-        query: { token: rawToken },
+        method: 'POST',
+        body: { token: rawToken },
         skipAuthRedirect: true,
       });
       setPreview(data);
@@ -82,28 +96,47 @@ export function InviteAcceptPage() {
     }
   };
 
-  const handleAccept = async () => {
-    if (!rawToken) return;
-    setSubmitError(null);
-    setSubmitting(true);
-    try {
-      const res = await apiRequest<{ user: UserProfile; csrf_token?: string }>('/invitations/accept', {
-        method: 'POST',
-        body: { token: rawToken },
-        skipAuthRedirect: true,
-      });
-      const updatedUser: UserProfile = {
-        ...res.user,
-        csrf_token: res.csrf_token,
-      };
-      setAuthenticatedUser(updatedUser);
-      setAcceptedUser(updatedUser);
-    } catch (err) {
-      setSubmitError(formatApiErrorMessage(err, 'Unable to accept this invitation right now.'));
-    } finally {
-      setSubmitting(false);
+  const handleAccept = useCallback(
+    async (redirectAfterAccept = false) => {
+      if (!rawToken) return;
+      setSubmitError(null);
+      setSubmitting(true);
+      try {
+        const res = await apiRequest<{ user: UserProfile; csrf_token?: string }>('/invitations/accept', {
+          method: 'POST',
+          body: { token: rawToken },
+          skipAuthRedirect: true,
+        });
+        const updatedUser: UserProfile = {
+          ...res.user,
+          csrf_token: res.csrf_token,
+        };
+        setAuthenticatedUser(updatedUser);
+        setAcceptedUser(updatedUser);
+        if (redirectAfterAccept) {
+          navigate(roleHomePath(updatedUser.active_role), { replace: true });
+        }
+      } catch (err) {
+        setSubmitError(formatApiErrorMessage(err, 'Unable to accept this invitation right now.'));
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [navigate, rawToken, setAuthenticatedUser],
+  );
+
+  useEffect(() => {
+    if (
+      routeState?.autoAcceptInvitation &&
+      preview?.next_step === 'accept' &&
+      user &&
+      !acceptedUser &&
+      !autoAcceptedRef.current
+    ) {
+      autoAcceptedRef.current = true;
+      void handleAccept(true);
     }
-  };
+  }, [acceptedUser, handleAccept, preview?.next_step, routeState?.autoAcceptInvitation, user]);
 
   const invitedRoleLabel = preview ? formatRoleLabel(preview.target_role) : 'Role';
   const inviterRoleLabel = preview ? formatRoleLabel(preview.invited_by_role) : '';
@@ -222,6 +255,7 @@ export function InviteAcceptPage() {
                     from: returnPath,
                     invitedEmail: preview.email,
                     invitedRoleLabel,
+                    invitationToken: rawToken,
                   }}
                   className="inline-flex items-center justify-center px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
                 >
@@ -234,7 +268,7 @@ export function InviteAcceptPage() {
               <div className="flex flex-col gap-3">
                 <Alert variant="warning">
                   Your account for <strong>{preview.email}</strong> must verify its email address before accepting this
-                  invitation. Open the verification link sent to your inbox, then sign in to finish accepting.
+                  invitation. Open the verification link sent to your inbox to continue.
                 </Alert>
                 <div className="flex flex-wrap gap-2.5">
                   <Button variant="secondary" disabled={resendingActivation} onClick={handleResendActivation}>
@@ -242,7 +276,12 @@ export function InviteAcceptPage() {
                   </Button>
                   <Link
                     to="/login"
-                    state={{ from: returnPath, prefillEmail: preview.email }}
+                    state={{
+                      from: returnPath,
+                      prefillEmail: preview.email,
+                      invitationToken: rawToken,
+                      autoAcceptInvitation: true,
+                    }}
                     className="inline-flex items-center justify-center px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
                   >
                     I&apos;ve Verified — Sign In
@@ -261,14 +300,24 @@ export function InviteAcceptPage() {
                 <div className="flex flex-col gap-2">
                   <Link
                     to="/login"
-                    state={{ from: returnPath, prefillEmail: preview.email }}
+                    state={{
+                      from: returnPath,
+                      prefillEmail: preview.email,
+                      invitationToken: rawToken,
+                      autoAcceptInvitation: true,
+                    }}
                     className="inline-flex items-center justify-center px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
                   >
-                    Sign In as Participant to Accept
+                    Sign In to Accept Invitation
                   </Link>
                   <Link
                     to="/staff/login"
-                    state={{ from: returnPath, prefillEmail: preview.email }}
+                    state={{
+                      from: returnPath,
+                      prefillEmail: preview.email,
+                      invitationToken: rawToken,
+                      autoAcceptInvitation: true,
+                    }}
                     className="font-label text-label-sm text-light-primary hover:underline text-center"
                   >
                     Staff account without Participant access? Sign in here
@@ -283,7 +332,7 @@ export function InviteAcceptPage() {
                   Signed in as <strong>{user.full_name}</strong> ({user.email}). Accepting adds{' '}
                   <strong>{invitedRoleLabel}</strong> access while keeping all of your existing account history.
                 </Alert>
-                <Button disabled={submitting} onClick={handleAccept} className="w-full">
+                <Button disabled={submitting} onClick={() => void handleAccept(false)} className="w-full">
                   {submitting ? 'Accepting Invitation...' : `Accept ${invitedRoleLabel} Invitation`}
                 </Button>
               </div>

@@ -9,6 +9,7 @@ interface SignupRouteState {
   from?: string;
   invitedEmail?: string;
   invitedRoleLabel?: string;
+  invitationToken?: string;
 }
 
 export function SignupPage() {
@@ -30,8 +31,12 @@ export function SignupPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (password.length < 8) {
+    if (password.trim().length < 8) {
       setError('Password must be at least 8 characters.');
+      return;
+    }
+    if (new TextEncoder().encode(password.trim()).length > 72) {
+      setError('Password must be 72 bytes or fewer.');
       return;
     }
     if (password !== confirmPassword) {
@@ -46,6 +51,7 @@ export function SignupPage() {
         full_name: fullName.trim(),
         email: cleanEmail,
         password,
+        ...(routeState?.invitationToken ? { invitation_token: routeState.invitationToken } : {}),
       });
       setSubmittedEmail(cleanEmail);
     } catch (err) {
@@ -96,8 +102,12 @@ export function SignupPage() {
             <div>
               <h1 className="font-headline text-headline-lg text-light-on-surface">Verify Your Email Address</h1>
               <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-                We sent a verification link to <strong>{submittedEmail}</strong>. Open the link in your email to activate
-                your Participant account{routeState?.from ? ' and continue accepting your invitation' : ''}.
+                We sent a verification link to <strong>{submittedEmail}</strong>. Open the link in your email to
+                activate your account
+                {routeState?.invitedRoleLabel
+                  ? ` and automatically unlock your ${routeState.invitedRoleLabel} access`
+                  : ''}
+                .
               </p>
             </div>
 
@@ -105,19 +115,20 @@ export function SignupPage() {
             {error && <Alert variant="error">{error}</Alert>}
 
             <div className="flex flex-col gap-2.5">
+              <Button variant="secondary" disabled={resending} onClick={handleResend}>
+                {resending ? 'Sending...' : 'Resend Verification Email'}
+              </Button>
               <Link
                 to="/login"
                 state={{
                   from: routeState?.from,
                   prefillEmail: submittedEmail,
+                  ...(routeState?.invitationToken ? { invitationToken: routeState.invitationToken, autoAcceptInvitation: true } : {}),
                 }}
-                className="inline-flex items-center justify-center px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
+                className="font-label text-label-sm text-light-primary hover:underline text-center pt-1"
               >
-                Continue to Sign In
+                Already verified? Sign in
               </Link>
-              <Button variant="secondary" disabled={resending} onClick={handleResend}>
-                {resending ? 'Sending...' : 'Resend Verification Email'}
-              </Button>
             </div>
           </div>
         ) : (
@@ -172,7 +183,7 @@ export function SignupPage() {
                   type="password"
                   required
                   minLength={8}
-                  maxLength={128}
+                  maxLength={72}
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

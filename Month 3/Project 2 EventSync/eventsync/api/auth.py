@@ -5,8 +5,10 @@ from flask import Blueprint, g, jsonify, request, session
 from eventsync.auth import auth_required, csrf_required, ensure_csrf_token
 from eventsync.schemas import (
     ActivateAccountRequest,
+    ForgotPasswordRequest,
     LoginRequest,
     ResendActivationRequest,
+    ResetPasswordRequest,
     SignupRequest,
     SwitchRoleRequest,
 )
@@ -29,6 +31,7 @@ def signup():
         email=payload.email,
         password=payload.password,
         full_name=payload.full_name,
+        invitation_token=payload.invitation_token,
     )
     return jsonify(data), 201
 
@@ -46,6 +49,25 @@ def activate():
 def resend_activation():
     payload = ResendActivationRequest.model_validate(request.get_json(silent=True) or {})
     data = auth_service.resend_activation(email=payload.email)
+    return jsonify(data), 200
+
+
+@auth_bp.post("/forgot-password")
+@csrf_required
+def forgot_password():
+    payload = ForgotPasswordRequest.model_validate(request.get_json(silent=True) or {})
+    data = auth_service.request_password_reset(email=payload.email)
+    return jsonify(data), 200
+
+
+@auth_bp.post("/reset-password")
+@csrf_required
+def reset_password():
+    payload = ResetPasswordRequest.model_validate(request.get_json(silent=True) or {})
+    data = auth_service.confirm_password_reset(
+        raw_token=payload.token,
+        new_password=payload.password,
+    )
     return jsonify(data), 200
 
 

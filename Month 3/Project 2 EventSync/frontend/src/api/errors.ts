@@ -99,6 +99,11 @@ const FRIENDLY_ERROR_MESSAGES: Record<string, string> = {
   INVITATION_EXPIRED: 'This invitation has expired. Ask the person who invited you to send a new invitation.',
   INVITATION_REVOKED: 'This invitation has been cancelled and is no longer valid.',
   INVITATION_ALREADY_ACCEPTED: 'This invitation has already been accepted.',
+  INVITER_UNAUTHORIZED: 'This invitation is no longer active because the sender no longer has permission to invite this role.',
+  INVALID_RESET_TOKEN: 'This password reset link is invalid.',
+  RESET_TOKEN_ALREADY_USED: 'This password reset link has already been used.',
+  RESET_TOKEN_REVOKED: 'This password reset link is no longer valid because a newer reset email was sent.',
+  RESET_TOKEN_EXPIRED: 'This password reset link has expired. Request a new reset email.',
 };
 
 function isLikelyTechnicalMessage(msg: string): boolean {

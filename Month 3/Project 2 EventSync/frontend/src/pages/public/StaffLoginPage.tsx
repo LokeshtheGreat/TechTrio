@@ -11,6 +11,8 @@ type StaffRole = Extract<Role, 'volunteer' | 'organizer' | 'admin'>;
 interface StaffLoginState {
   from?: string;
   prefillEmail?: string;
+  invitationToken?: string;
+  autoAcceptInvitation?: boolean;
 }
 
 const STAFF_ROLES: { role: StaffRole; title: string; desc: string; icon: string }[] = [
@@ -53,7 +55,17 @@ export function StaffLoginPage() {
     setSubmitting(true);
     try {
       const profile = await login(email.trim(), password, selectedRole);
-      navigate(returnTo || roleHomePath(profile.active_role), { replace: true });
+      navigate(returnTo || roleHomePath(profile.active_role), {
+        replace: true,
+        ...(routeState?.invitationToken
+          ? {
+              state: {
+                invitationToken: routeState.invitationToken,
+                autoAcceptInvitation: routeState.autoAcceptInvitation,
+              },
+            }
+          : {}),
+      });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ROLE_NOT_ACTIVE') {
         setError(`Your account does not currently hold ${formatRoleLabel(selectedRole)} access.`);
@@ -158,6 +170,11 @@ export function StaffLoginPage() {
           <Button type="submit" disabled={submitting} className="w-full">
             {submitting ? 'Signing in...' : `Sign In as ${formatRoleLabel(selectedRole)}`}
           </Button>
+          <div className="text-right">
+            <Link to="/forgot-password" className="font-label text-label-sm text-light-primary hover:underline">
+              Forgot password?
+            </Link>
+          </div>
         </form>
 
         <div className="pt-3 border-t border-light-outline-variant flex items-center justify-between text-body-sm text-light-on-surface-variant">

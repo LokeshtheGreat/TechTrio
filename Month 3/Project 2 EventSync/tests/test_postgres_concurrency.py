@@ -274,8 +274,8 @@ def test_postgres_concurrent_registration_and_capacity_reduction(app):
         cap_status = f_cap.result()
         reg_status = f_reg.result()
 
-    # Either capacity reduced to 1 first (p2 rejected 409) OR p2 registered first (reduction rejected 409)
-    assert sorted([cap_status, reg_status]) == [200, 409]
+    # Either capacity reduced to 1 first (p2 rejected 409) OR p2 registered first (201, reduction rejected 409)
+    assert (cap_status, reg_status) in ((200, 409), (409, 201))
     with app.app_context():
         confirmed = db.session.query(Registration).filter_by(session_id=sess_id, status="confirmed").count()
         assert confirmed in (1, 2)

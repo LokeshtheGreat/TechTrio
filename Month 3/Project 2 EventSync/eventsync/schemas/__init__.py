@@ -6,8 +6,10 @@ from eventsync.schemas.attendance import (
 )
 from eventsync.schemas.auth import (
     ActivateAccountRequest,
+    ForgotPasswordRequest,
     LoginRequest,
     ResendActivationRequest,
+    ResetPasswordRequest,
     SignupRequest,
     SwitchRoleRequest,
 )
@@ -35,10 +37,12 @@ __all__ = [
     "CreateEventRequest",
     "CreateSessionRequest",
     "DirectCorrectionRequest",
+    "ForgotPasswordRequest",
     "InviteRoleRequest",
     "InviteVolunteerRequest",
     "LoginRequest",
     "ResendActivationRequest",
+    "ResetPasswordRequest",
     "ReviewCorrectionRequest",
     "SignupRequest",
     "SubmitCorrectionRequest",

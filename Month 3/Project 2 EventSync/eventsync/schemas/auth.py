@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -30,10 +30,22 @@ class StrictSchema(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+def _check_bcrypt_byte_limit(value: str) -> str:
+    if len(value.encode("utf-8")) > 72:
+        raise ValueError("Password must be 72 UTF-8 bytes or fewer.")
+    return value
+
+
 class SignupRequest(StrictSchema):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=1, max_length=150)
+    invitation_token: str | None = Field(default=None, min_length=16, max_length=256)
+
+    @field_validator("password")
+    @classmethod
+    def _validate_bcrypt_byte_limit(cls, value: str) -> str:
+        return _check_bcrypt_byte_limit(value)
 
 
 class ActivateAccountRequest(StrictSchema):
@@ -55,3 +67,17 @@ class LoginRequest(StrictSchema):
 
 class SwitchRoleRequest(StrictSchema):
     role: str = Field(pattern="^(participant|volunteer|organizer|admin)$")
+
+
+class ForgotPasswordRequest(StrictSchema):
+    email: EmailStr
+
+
+class ResetPasswordRequest(StrictSchema):
+    token: str = Field(min_length=16, max_length=256)
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def _validate_bcrypt_byte_limit(cls, value: str) -> str:
+        return _check_bcrypt_byte_limit(value)

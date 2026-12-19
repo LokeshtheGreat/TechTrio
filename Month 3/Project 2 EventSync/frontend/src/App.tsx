@@ -7,6 +7,8 @@ import { LoginPage } from './pages/public/LoginPage';
 import { StaffLoginPage } from './pages/public/StaffLoginPage';
 import { SignupPage } from './pages/public/SignupPage';
 import { ActivateAccountPage } from './pages/public/ActivateAccountPage';
+import { ForgotPasswordPage } from './pages/public/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/public/ResetPasswordPage';
 import { InviteAcceptPage } from './pages/public/InviteAcceptPage';
 import { AdminAuditLogsPage } from './pages/admin/AdminAuditLogsPage';
 import { AdminCheckinsPage } from './pages/admin/AdminCheckinsPage';
@@ -49,6 +51,8 @@ export function App() {
         <Route path="/staff/login" element={<StaffLoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/activate" element={<ActivateAccountPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/invitations/accept" element={<InviteAcceptPage />} />
 
         {/* Administrator Console routes */}
