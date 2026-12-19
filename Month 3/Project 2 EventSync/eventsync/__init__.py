@@ -71,6 +71,15 @@ def create_app(config_object: type[BaseConfig] | None = None) -> Flask:
             connect_args.setdefault("keepalives_idle", 30)
             connect_args.setdefault("keepalives_interval", 10)
             connect_args.setdefault("keepalives_count", 5)
+            stmt_timeout_ms = int(app.config.get("DB_STATEMENT_TIMEOUT_MS") or 15000)
+            lock_timeout_ms = int(app.config.get("DB_LOCK_TIMEOUT_MS") or 5000)
+            pg_opts: list[str] = []
+            if lock_timeout_ms > 0:
+                pg_opts.append(f"-c lock_timeout={lock_timeout_ms}")
+            if stmt_timeout_ms > 0:
+                pg_opts.append(f"-c statement_timeout={stmt_timeout_ms}")
+            if pg_opts:
+                connect_args.setdefault("options", " ".join(pg_opts))
         engine_options["connect_args"] = connect_args
     else:
         engine_options.pop("pool_size", None)
@@ -106,7 +115,8 @@ def create_app(config_object: type[BaseConfig] | None = None) -> Flask:
 
     @app.get("/api/v1/health")
     def health():
-        db.session.execute(text("SELECT 1"))
+        with db.engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
         return jsonify({"status": "ok"}), 200
 
     _register_cli(app)

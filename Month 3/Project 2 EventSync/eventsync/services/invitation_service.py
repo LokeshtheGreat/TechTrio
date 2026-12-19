@@ -596,8 +596,12 @@ def resend_invitation(*, actor_id: int, acting_role: str, invitation_id: int) ->
         inviter_name = inviter.full_name if inviter else _role_display(inv.invited_by_role)
         recipient_name = target_user.full_name if target_user is not None else None
         payload = serialize_invitation(inv, inviter_name=inviter_name)
+        recipient = inv.email
+        target_role = inv.target_role
+        sender_name = actor.full_name
+        expires_iso = inv.expires_at.isoformat()
         db.session.commit()
-        return payload, raw_token, inv.email, inv.target_role, actor.full_name, recipient_name, inv.expires_at.isoformat()
+        return payload, raw_token, recipient, target_role, sender_name, recipient_name, expires_iso
 
     payload, raw_token, recipient, target_role, sender_name, recipient_name, expires_iso = run_with_deadlock_retry(_tx)
     delivery = send_role_invitation_email(

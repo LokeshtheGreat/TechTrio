@@ -334,9 +334,10 @@ def activate_account(*, raw_token: str) -> dict:
             selected_role = _default_workspace_role(updated_roles)
 
         user_payload = _serialize_user(user, updated_roles, selected_role)
+        user_email = user.email
         session_version = int(user.session_version or 1)
         db.session.commit()
-        return user_payload, user.email, session_version, selected_role, invitation_outcome, deferred_rejected_audit
+        return user_payload, user_email, session_version, selected_role, invitation_outcome, deferred_rejected_audit
 
     user_payload, user_email, session_version, selected_role, invitation_outcome, deferred_rejected_audit = run_with_deadlock_retry(_tx)
 
